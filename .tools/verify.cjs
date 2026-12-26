@@ -1,4 +1,5 @@
 const path = require("node:path");
+const fs = require("node:fs");
 const { chromium } = require("playwright-core");
 
 const root = path.resolve(__dirname, "..");
@@ -19,6 +20,7 @@ async function collectLayoutIssues(page) {
         if (
           element.classList.contains("snowflake") ||
           element.closest(".template-grid") ||
+          element.closest(".cover-deck") ||
           element.closest(".inspector-body")
         ) {
           return false;
@@ -93,6 +95,7 @@ async function run() {
   const openingAssets = await page.evaluate(() => ({
     snowflakes: document.querySelectorAll(".snowflake").length,
     brandVisible: getComputedStyle(document.querySelector(".opening-header")).display !== "none",
+    adminEntryVisible: Boolean(document.querySelector(".admin-entry")),
     envelopeWidth: Math.round(document.querySelector(".opening-envelope").getBoundingClientRect().width),
   }));
 
@@ -101,6 +104,12 @@ async function run() {
   await page.waitForTimeout(1000);
   await page.screenshot({ path: path.join(root, ".analysis", "desktop-studio.png"), fullPage: true });
 
+  const templateCount = await page.locator(".template-option").count();
+  await page.locator('[data-panel="templates"]').click();
+  await page.locator("#coverKickerInput").fill("PRIVATE WINTER EDITION");
+  await page.locator("#coverTitleInput").fill("ONLY\nFOR YOU");
+  await page.locator("#coverSubtitleInput").fill("一封只寄给你的冬信");
+  await page.locator('[data-align="right"]').click();
   await page.locator('[data-template="crimson"]').click();
   const switchedTemplate = await page.locator("#cardObject").getAttribute("data-template");
   await page.locator('[data-template="evergreen"]').click();
@@ -110,12 +119,23 @@ async function run() {
   );
   await page.locator("#flipToggle").click();
   await page.locator('[data-panel="paper"]').click();
-  await page.locator('[data-paper="sage"]').click();
+  await page.locator('[data-paper="midnight"]').click();
+  await page.locator('[data-ink="cobalt"]').click();
+  await page.locator('[data-texture="fiber"]').click();
   await page.waitForTimeout(280);
-  const switchedPaper = await page.locator(".card-right").evaluate(
-    (element) => getComputedStyle(element).backgroundColor
-  );
+  const switchedPaper = await page.locator(".card-right").evaluate((element) => ({
+    background: getComputedStyle(element).backgroundColor,
+    ink: getComputedStyle(element).color,
+    paper: element.dataset.paper,
+    texture: element.dataset.texture,
+  }));
+  await page.locator('[data-texture="linen"]').click();
+  await page.locator('[data-ink="forest"]').click();
   await page.locator('[data-paper="ivory"]').click();
+
+  await page.locator('[data-panel="music"]').click();
+  await page.locator('[data-music="starlight"]').click();
+  const selectedMusic = await page.locator("#selectedMusicName").textContent();
 
   await page.locator('[data-panel="text"]').click();
   await page.locator("#recipientInput").fill("林间");
@@ -125,7 +145,17 @@ async function run() {
   await page.locator("#signatureInput").fill("想你的 小满");
 
   await page.locator('[data-panel="stickers"]').click();
-  await page.locator('[data-sticker="snowflake"]').click();
+  const stickerCount = await page.locator("#stickerPalette button").count();
+  await page.locator('[data-sticker="holly"]').click();
+  await page.locator('[data-sticker-tone="silver"]').click();
+  await page.locator("#stickerSize").evaluate((element) => {
+    element.value = "72";
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.locator("#stickerRotation").evaluate((element) => {
+    element.value = "28";
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   const sticker = page.locator(".sticker").first();
   const stickerBox = await sticker.boundingBox();
   if (stickerBox) {
@@ -141,6 +171,10 @@ async function run() {
   const editorState = await page.evaluate(() => ({
     recipient: document.querySelector("#recipientDisplay").textContent.trim(),
     stickers: document.querySelectorAll(".sticker").length,
+    stickerColor: getComputedStyle(document.querySelector(".sticker")).getPropertyValue("--sticker-color").trim(),
+    stickerRotation: getComputedStyle(document.querySelector(".sticker")).getPropertyValue("--sticker-rotation").trim(),
+    coverTitle: document.querySelector("#coverTitle").textContent.trim().replace(/\s+/g, " "),
+    coverAlign: document.querySelector("#cardObject").dataset.coverAlign,
     cardWidth: Math.round(document.querySelector("#cardObject").getBoundingClientRect().width),
     cardRightBackground: getComputedStyle(document.querySelector(".card-right")).backgroundColor,
   }));
@@ -239,8 +273,9 @@ async function run() {
   await mobilePage.locator(".envelope-button").click();
   await mobilePage.locator("#studioView").waitFor({ state: "visible" });
   await mobilePage.waitForTimeout(900);
+  const mobileTemplateCount = await mobilePage.locator(".template-option").count();
   await mobilePage.locator('[data-panel="stickers"]').click();
-  await mobilePage.locator('[data-sticker="star"]').click();
+  await mobilePage.locator('[data-sticker="laurel"]').click();
   await mobilePage.waitForTimeout(250);
   await mobilePage.screenshot({
     path: path.join(root, ".analysis", "mobile-studio.png"),
@@ -317,6 +352,30 @@ async function run() {
   });
   const smallMobileMetrics = await collectLayoutIssues(smallMobilePage);
 
+  const envText = fs.readFileSync(path.join(root, ".env"), "utf8");
+  const adminPassword = envText.match(/^ADMIN_PASSWORD=(.*)$/m)?.[1] || "";
+  const adminPage = await desktop.newPage();
+  adminPage.on("pageerror", (error) => errors.push(`admin: ${error.message}`));
+  adminPage.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(`admin: ${message.text()}`);
+  });
+  await adminPage.goto(`${baseUrl}/admin.html`, { waitUntil: "load" });
+  await adminPage.locator("#passwordInput").fill(adminPassword);
+  await adminPage.locator("#loginButton").click();
+  await adminPage.locator("#dashboardScreen").waitFor({ state: "visible" });
+  await adminPage.waitForTimeout(350);
+  await adminPage.screenshot({
+    path: path.join(root, ".analysis", "desktop-admin.png"),
+    fullPage: true,
+  });
+  const adminState = await adminPage.evaluate(() => ({
+    loginHidden: getComputedStyle(document.querySelector("#loginScreen")).display === "none",
+    dashboardVisible: getComputedStyle(document.querySelector("#dashboardScreen")).display !== "none",
+    cardRows: document.querySelectorAll("#cardsBody tr").length,
+    total: document.querySelector("#statTotal").textContent.trim(),
+    mailHealth: document.querySelector("#mailHealth").textContent.trim(),
+  }));
+
   await browser.close();
   console.log(
     JSON.stringify(
@@ -324,11 +383,14 @@ async function run() {
         pageUrl,
         openingMetrics,
         openingAssets,
+        templateCount,
+        stickerCount,
         editorMetrics,
         editorState,
         switchedTemplate,
         coverMode,
         switchedPaper,
+        selectedMusic,
         shareRoute,
         shareLinkLength: shareLink.length,
         customDeliveryLabel,
@@ -337,10 +399,12 @@ async function run() {
         mobileOpeningMetrics,
         mobileMetrics,
         mobileLayout,
+        mobileTemplateCount,
         sharedMobileMetrics,
         sharedMobileState,
         writeBackPath,
         smallMobileMetrics,
+        adminState,
         errors,
         consoleErrors,
       },

@@ -29,6 +29,13 @@ const SMTP_REQUIRE_TLS = process.env.SMTP_REQUIRE_TLS === "true";
 const SMTP_USER = process.env.SMTP_USER || "";
 const SMTP_PASS = process.env.SMTP_PASS || "";
 const MAIL_FROM = process.env.MAIL_FROM || SMTP_USER;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || "";
+const ADMIN_SESSION_TTL_SECONDS = clamp(
+  Number(process.env.ADMIN_SESSION_TTL_SECONDS) || 12 * 60 * 60,
+  900,
+  7 * 24 * 60 * 60
+);
 const SERVE_STATIC = process.env.SERVE_STATIC !== "false";
 const DATABASE_URL = process.env.DATABASE_URL || process.env.MYSQL_URL || "";
 const DB_HOST = process.env.DB_HOST || process.env.MYSQLHOST || "";
@@ -53,20 +60,42 @@ const FRONTEND_ORIGINS = new Set(
     .filter(Boolean)
 );
 
-const TEMPLATES = new Set(["evergreen", "crimson", "glacier", "heritage"]);
+const TEMPLATES = new Set([
+  "evergreen",
+  "crimson",
+  "glacier",
+  "heritage",
+  "noel",
+  "aurora",
+  "alabaster",
+  "deco",
+  "camellia",
+  "frost",
+  "archive",
+  "midnight",
+]);
 const FONTS = new Set(["serif", "sans", "script"]);
-const PAPERS = new Set(["ivory", "snow", "sage", "blush"]);
-const INKS = new Set(["forest", "ink", "wine", "sepia"]);
+const PAPERS = new Set(["ivory", "snow", "sage", "blush", "porcelain", "midnight"]);
+const INKS = new Set(["forest", "ink", "wine", "sepia", "cobalt", "plum"]);
+const TEXTURES = new Set(["linen", "fiber", "smooth"]);
+const COVER_ALIGNS = new Set(["left", "center", "right"]);
+const MESSAGE_ALIGNS = new Set(["left", "center"]);
+const MUSIC_TRACKS = new Set(["snow", "hearth", "starlight"]);
+const STICKER_TONES = new Set(["gold", "silver", "rose", "ruby"]);
 const DELIVERIES = new Set(["now", "eve", "xmas", "custom"]);
 const STICKERS = new Set([
-  "snowflake",
-  "star",
-  "gift",
-  "heart",
-  "tree-pine",
-  "bell",
-  "sparkles",
-  "feather",
+  "holly",
+  "wax-seal",
+  "laurel",
+  "orbit",
+  "camellia",
+  "ribbon",
+  "postmark",
+  "frost",
+  "moon",
+  "deco",
+  "stamp",
+  "crest",
 ]);
 
 const DEFAULT_STATE = {
@@ -78,6 +107,13 @@ const DEFAULT_STATE = {
   f: "serif",
   p: "ivory",
   i: "forest",
+  tx: "linen",
+  ck: "",
+  ct: "",
+  cs: "",
+  ca: "left",
+  ma: "left",
+  mu: "snow",
   d: "xmas",
   dd: "",
   st: [],
@@ -217,6 +253,40 @@ async function sendCardEmail({ to, url, card }) {
   });
 }
 
+async function sendTestEmail(to) {
+  const transport = getMailTransport();
+  if (typeof transport.verify === "function") await transport.verify();
+  return transport.sendMail({
+    from: MAIL_FROM,
+    to,
+    subject: "冬笺 · 邮件发送测试",
+    text: "这是一封来自冬笺管理员后台的测试邮件。收到它表示当前 SMTP 配置可以正常发送。",
+    html: `
+      <div style="font-family:Georgia,'Songti SC',serif;padding:32px;background:#f1eadc;color:#24372e">
+        <div style="max-width:520px;margin:auto;padding:28px;background:#fffaf1;border:1px solid #d8ccb8">
+          <p style="font-size:12px;letter-spacing:2px;color:#8f3035">WINTER POST · DELIVERY TEST</p>
+          <h1 style="font-size:24px;font-weight:500">SMTP 邮件测试成功</h1>
+          <p style="line-height:1.8;color:#687168">冬笺管理员后台已成功连接当前邮件服务器。</p>
+        </div>
+      </div>
+    `,
+  });
+}
+
+async function attemptCardDelivery(card, email, url) {
+  await recordDeliveryAttempt(card.id, email, "sending", "", true);
+  try {
+    const result = await sendCardEmail({ to: email, url, card });
+    await recordDeliveryAttempt(card.id, email, "sent");
+    return { sent: true, result };
+  } catch (error) {
+    console.error("QQ email delivery failed:", error);
+    const message = safeDeliveryError(error);
+    await recordDeliveryAttempt(card.id, email, "failed", message);
+    return { sent: false, error: message };
+  }
+}
+
 function normalizeShareState(input) {
   if (!input || typeof input !== "object" || input.v !== 1) {
     throw new HttpError(400, "Unsupported card format");
@@ -230,6 +300,13 @@ function normalizeShareState(input) {
   if (FONTS.has(input.f)) state.f = input.f;
   if (PAPERS.has(input.p)) state.p = input.p;
   if (INKS.has(input.i)) state.i = input.i;
+  if (TEXTURES.has(input.tx)) state.tx = input.tx;
+  state.ck = cleanText(input.ck, 32);
+  state.ct = cleanText(input.ct, 48);
+  state.cs = cleanText(input.cs, 36);
+  if (COVER_ALIGNS.has(input.ca)) state.ca = input.ca;
+  if (MESSAGE_ALIGNS.has(input.ma)) state.ma = input.ma;
+  if (MUSIC_TRACKS.has(input.mu)) state.mu = input.mu;
   if (DELIVERIES.has(input.d)) state.d = input.d;
 
   if (typeof input.dd === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.dd)) {
@@ -254,6 +331,8 @@ function normalizeShareState(input) {
         y: clamp(Number(sticker.y) || 50, 4, 96),
         s: clamp(Number(sticker.s) || 48, 24, 110),
         z: Number.isFinite(Number(sticker.z)) ? Number(sticker.z) : index + 1,
+        tone: STICKER_TONES.has(sticker.tone) ? sticker.tone : "gold",
+        rot: clamp(Number(sticker.rot) || 0, -180, 180),
       }));
   }
 
@@ -385,8 +464,8 @@ async function getDatabasePool() {
     ...(config.ssl ? { ssl: config.ssl } : {}),
   });
 
-  databaseReadyPromise = mysqlPool
-    .query(`
+  databaseReadyPromise = (async () => {
+    await mysqlPool.query(`
       CREATE TABLE IF NOT EXISTS cards (
         id VARCHAR(64) NOT NULL PRIMARY KEY,
         state JSON NOT NULL,
@@ -396,11 +475,29 @@ async function getDatabasePool() {
         open_count INT UNSIGNED NOT NULL DEFAULT 0,
         INDEX idx_cards_delivery_at (delivery_at)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `)
-    .catch((error) => {
-      databaseReadyPromise = null;
-      throw error;
-    });
+    `);
+    await mysqlPool.query(`
+      CREATE TABLE IF NOT EXISTS card_deliveries (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        card_id VARCHAR(64) NOT NULL,
+        email VARCHAR(254) NOT NULL,
+        status VARCHAR(16) NOT NULL,
+        error VARCHAR(512) NULL,
+        attempt_count INT UNSIGNED NOT NULL DEFAULT 0,
+        last_attempt_at DATETIME(3) NULL,
+        sent_at DATETIME(3) NULL,
+        created_at DATETIME(3) NOT NULL,
+        updated_at DATETIME(3) NOT NULL,
+        UNIQUE KEY uq_card_delivery (card_id, email),
+        INDEX idx_delivery_status (status),
+        CONSTRAINT fk_delivery_card
+          FOREIGN KEY (card_id) REFERENCES cards(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  })().catch((error) => {
+    databaseReadyPromise = null;
+    throw error;
+  });
 
   await databaseReadyPromise;
   return mysqlPool;
@@ -518,6 +615,107 @@ async function getCardRecord(id) {
   return rows.length ? cardFromDatabase(rows[0]) : null;
 }
 
+function safeDeliveryError(error) {
+  let message = error && error.message ? error.message : String(error || "Unknown email error");
+  [SMTP_PASS, SMTP_USER].filter(Boolean).forEach((secret) => {
+    message = message.split(secret).join("[redacted]");
+  });
+  return cleanText(message.replace(/\s+/g, " ").trim(), 500);
+}
+
+async function recordDeliveryAttempt(cardId, email, status, error = "", increment = false) {
+  const now = new Date();
+  const normalizedError = error ? safeDeliveryError(error) : "";
+  if (!isDatabaseConfigured()) {
+    return mutateStore((store) => {
+      const card = store.cards[cardId];
+      if (!card) throw new HttpError(404, "Card not found");
+      const previous = card.delivery && typeof card.delivery === "object" ? card.delivery : {};
+      const attemptCount = (Number(previous.attemptCount) || 0) + (increment ? 1 : 0);
+      card.delivery = {
+        email,
+        status,
+        error: normalizedError,
+        attemptCount,
+        lastAttemptAt: increment || status === "sending" ? now.toISOString() : previous.lastAttemptAt || null,
+        sentAt: status === "sent" ? now.toISOString() : previous.sentAt || null,
+        createdAt: previous.createdAt || now.toISOString(),
+        updatedAt: now.toISOString(),
+      };
+      return card.delivery;
+    });
+  }
+
+  const pool = await getDatabasePool();
+  await pool.execute(
+    `
+      INSERT INTO card_deliveries (
+        card_id, email, status, error, attempt_count,
+        last_attempt_at, sent_at, created_at, updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE
+        email = VALUES(email),
+        status = VALUES(status),
+        error = VALUES(error),
+        attempt_count = attempt_count + ?,
+        last_attempt_at = CASE
+          WHEN ? = 1 OR VALUES(status) = 'sending' THEN VALUES(last_attempt_at)
+          ELSE last_attempt_at
+        END,
+        sent_at = CASE
+          WHEN VALUES(status) = 'sent' THEN VALUES(sent_at)
+          ELSE sent_at
+        END,
+        updated_at = VALUES(updated_at)
+    `,
+    [
+      cardId,
+      email,
+      status,
+      normalizedError || null,
+      increment ? 1 : 0,
+      increment || status === "sending" ? now : null,
+      status === "sent" ? now : null,
+      now,
+      now,
+      increment ? 1 : 0,
+      increment ? 1 : 0,
+    ]
+  );
+  return getDeliveryRecord(cardId);
+}
+
+async function getDeliveryRecord(cardId) {
+  if (!isDatabaseConfigured()) {
+    const store = await loadStore();
+    const card = store.cards[cardId];
+    return card && card.delivery ? card.delivery : null;
+  }
+  const pool = await getDatabasePool();
+  const [rows] = await pool.execute(
+    `
+      SELECT email, status, error, attempt_count, last_attempt_at, sent_at, created_at, updated_at
+      FROM card_deliveries
+      WHERE card_id = ?
+      ORDER BY updated_at DESC
+      LIMIT 1
+    `,
+    [cardId]
+  );
+  if (!rows.length) return null;
+  return {
+    email: rows[0].email,
+    status: rows[0].status,
+    error: rows[0].error || "",
+    attemptCount: Number(rows[0].attempt_count) || 0,
+    lastAttemptAt: isoFromDatabase(rows[0].last_attempt_at),
+    sentAt: isoFromDatabase(rows[0].sent_at),
+    createdAt: isoFromDatabase(rows[0].created_at),
+    updatedAt: isoFromDatabase(rows[0].updated_at),
+  };
+}
+
 async function openCardRecord(id) {
   if (!isDatabaseConfigured()) {
     return mutateStore((store) => {
@@ -598,6 +796,16 @@ function getRequestOrigin(request) {
   return `${protocol}://${host}`;
 }
 
+function getPublicCardUrl(request, id) {
+  const configured = String(process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
+  if (configured) return `${configured}/c/${encodeURIComponent(id)}`;
+
+  const requestOrigin = getRequestOrigin(request);
+  const origin = String(request.headers.origin || "").replace(/\/+$/, "");
+  const publicOrigin = isAllowedOrigin(origin) ? origin : requestOrigin;
+  return `${publicOrigin}/c/${encodeURIComponent(id)}`;
+}
+
 function cardMeta(card, now = Date.now()) {
   const deliveryTime = Date.parse(card.deliveryAt);
   return {
@@ -612,6 +820,182 @@ function cardMeta(card, now = Date.now()) {
     locked: now < deliveryTime,
     opened: Boolean(card.openedAt),
     openCount: card.openCount,
+    presentation: {
+      font: card.state.f,
+      paper: card.state.p,
+      ink: card.state.i,
+      texture: card.state.tx,
+      coverKicker: card.state.ck,
+      coverTitle: card.state.ct,
+      coverSubtitle: card.state.cs,
+      coverAlign: card.state.ca,
+      messageAlign: card.state.ma,
+      music: card.state.mu,
+    },
+  };
+}
+
+function getAdminConfig() {
+  if (!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 8) {
+    throw new HttpError(503, "Admin login is not configured");
+  }
+  if (!ADMIN_SESSION_SECRET || ADMIN_SESSION_SECRET.length < 24) {
+    throw new HttpError(503, "Admin session is not configured");
+  }
+  return { password: ADMIN_PASSWORD, secret: ADMIN_SESSION_SECRET };
+}
+
+function secureTextEqual(left, right) {
+  const leftHash = crypto.createHash("sha256").update(String(left)).digest();
+  const rightHash = crypto.createHash("sha256").update(String(right)).digest();
+  return crypto.timingSafeEqual(leftHash, rightHash);
+}
+
+function createAdminToken() {
+  const config = getAdminConfig();
+  const payload = Buffer.from(
+    JSON.stringify({
+      role: "admin",
+      exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_TTL_SECONDS,
+      nonce: crypto.randomBytes(12).toString("base64url"),
+    })
+  ).toString("base64url");
+  const signature = crypto
+    .createHmac("sha256", config.secret)
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+function verifyAdminToken(token) {
+  const config = getAdminConfig();
+  if (typeof token !== "string" || !token.includes(".")) return false;
+  const [payload, signature] = token.split(".");
+  if (!payload || !signature) return false;
+  const expected = crypto
+    .createHmac("sha256", config.secret)
+    .update(payload)
+    .digest("base64url");
+  if (!secureTextEqual(signature, expected)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return parsed.role === "admin" && Number(parsed.exp) > Math.floor(Date.now() / 1000);
+  } catch (error) {
+    return false;
+  }
+}
+
+function requireAdmin(request) {
+  const authorization = String(request.headers.authorization || "");
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  if (!verifyAdminToken(token)) {
+    throw new HttpError(401, "Admin session is invalid or expired");
+  }
+}
+
+async function listAdminCards(limit = 200) {
+  if (!isDatabaseConfigured()) {
+    const store = await loadStore();
+    return Object.values(store.cards)
+      .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
+      .slice(0, limit)
+      .map((card) => ({
+        id: card.id,
+        state: card.state,
+        createdAt: card.createdAt,
+        deliveryAt: card.deliveryAt,
+        openedAt: card.openedAt,
+        openCount: Number(card.openCount) || 0,
+        delivery: card.delivery || null,
+      }));
+  }
+
+  const pool = await getDatabasePool();
+  const safeLimit = clamp(Number(limit) || 200, 1, 2000);
+  const [rows] = await pool.query(
+    `
+      SELECT
+        c.id, c.state, c.created_at, c.delivery_at, c.opened_at, c.open_count,
+        d.email, d.status, d.error, d.attempt_count,
+        d.last_attempt_at, d.sent_at, d.created_at AS delivery_created_at,
+        d.updated_at AS delivery_updated_at
+      FROM cards c
+      LEFT JOIN card_deliveries d ON d.id = (
+        SELECT d2.id
+        FROM card_deliveries d2
+        WHERE d2.card_id = c.id
+        ORDER BY d2.updated_at DESC, d2.id DESC
+        LIMIT 1
+      )
+      ORDER BY c.created_at DESC
+      LIMIT ?
+    `,
+    [safeLimit]
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    state: parseStoredState(row.state),
+    createdAt: isoFromDatabase(row.created_at),
+    deliveryAt: isoFromDatabase(row.delivery_at),
+    openedAt: isoFromDatabase(row.opened_at),
+    openCount: Number(row.open_count) || 0,
+    delivery: row.email
+      ? {
+          email: row.email,
+          status: row.status,
+          error: row.error || "",
+          attemptCount: Number(row.attempt_count) || 0,
+          lastAttemptAt: isoFromDatabase(row.last_attempt_at),
+          sentAt: isoFromDatabase(row.sent_at),
+          createdAt: isoFromDatabase(row.delivery_created_at),
+          updatedAt: isoFromDatabase(row.delivery_updated_at),
+        }
+      : null,
+  }));
+}
+
+async function getAdminDashboard() {
+  const cards = await listAdminCards(2000);
+  const stats = {
+    total: cards.length,
+    sent: 0,
+    failed: 0,
+    pending: 0,
+    opened: 0,
+    opens: 0,
+    locked: 0,
+  };
+  const now = Date.now();
+  cards.forEach((card) => {
+    const status = card.delivery?.status || "pending";
+    if (status === "sent") stats.sent += 1;
+    else if (status === "failed") stats.failed += 1;
+    else stats.pending += 1;
+    if (card.openedAt) stats.opened += 1;
+    stats.opens += card.openCount;
+    if (Date.parse(card.deliveryAt) > now) stats.locked += 1;
+  });
+
+  return {
+    stats,
+    cards: cards.slice(0, 100).map((card) => ({
+      id: card.id,
+      sender: card.state.s || "",
+      recipient: card.state.r || "",
+      template: card.state.t || "",
+      music: card.state.mu || "snow",
+      createdAt: card.createdAt,
+      deliveryAt: card.deliveryAt,
+      openedAt: card.openedAt,
+      openCount: card.openCount,
+      delivery: card.delivery,
+    })),
+    mail: {
+      configured: Boolean(process.env.MAIL_DRIVER === "json" || (SMTP_USER && SMTP_PASS && MAIL_FROM)),
+      host: SMTP_HOST,
+      from: SMTP_USER ? SMTP_USER.replace(/^(.{2}).*(@.*)$/, "$1***$2") : "",
+    },
+    generatedAt: new Date().toISOString(),
   };
 }
 
@@ -682,7 +1066,6 @@ async function handleCreateCard(request, response) {
   const payload = await readJson(request);
   const state = normalizeShareState(payload.state || payload);
   const email = normalizeEmail(payload.email);
-  getMailTransport();
   const now = new Date();
   const deliveryAt = resolveDeliveryAt(state, now);
   const id = crypto.randomBytes(12).toString("base64url");
@@ -697,16 +1080,8 @@ async function handleCreateCard(request, response) {
 
   await createCardRecord(card);
 
-  const url = `${getRequestOrigin(request)}/c/${id}`;
-  let emailSent = false;
-  let emailWarning = "";
-  try {
-    await sendCardEmail({ to: email, url, card });
-    emailSent = true;
-  } catch (error) {
-    console.error("QQ email delivery failed:", error);
-    emailWarning = "The card was saved, but the email could not be sent";
-  }
+  const url = getPublicCardUrl(request, id);
+  const delivery = await attemptCardDelivery(card, email, url);
 
   sendJson(response, 201, {
     id,
@@ -714,8 +1089,65 @@ async function handleCreateCard(request, response) {
     deliveryAt,
     locked: Date.now() < Date.parse(deliveryAt),
     emailTo: email,
-    emailSent,
-    ...(emailWarning ? { emailWarning } : {}),
+    emailSent: delivery.sent,
+    emailStatus: delivery.sent ? "sent" : "failed",
+    ...(delivery.sent
+      ? {}
+      : {
+          emailWarning:
+            "The card was saved, but the email server did not confirm delivery",
+          emailError: delivery.error,
+        }),
+  });
+}
+
+async function handleAdminLogin(request, response) {
+  const config = getAdminConfig();
+  const payload = await readJson(request);
+  if (!secureTextEqual(payload.password || "", config.password)) {
+    throw new HttpError(401, "管理员密码不正确");
+  }
+  sendJson(response, 200, {
+    token: createAdminToken(),
+    expiresIn: ADMIN_SESSION_TTL_SECONDS,
+  });
+}
+
+async function handleAdminDashboard(request, response) {
+  requireAdmin(request);
+  sendJson(response, 200, await getAdminDashboard());
+}
+
+async function handleAdminResend(request, response, id) {
+  requireAdmin(request);
+  const payload = await readJson(request);
+  const card = await getCardRecord(id);
+  if (!card) throw new HttpError(404, "Card not found");
+
+  const existingDelivery = await getDeliveryRecord(id);
+  const email = normalizeEmail(payload.email || existingDelivery?.email || "");
+  const url = getPublicCardUrl(request, id);
+  const delivery = await attemptCardDelivery(card, email, url);
+  sendJson(response, delivery.sent ? 200 : 502, {
+    id,
+    url,
+    emailTo: email,
+    emailSent: delivery.sent,
+    emailStatus: delivery.sent ? "sent" : "failed",
+    ...(delivery.sent ? {} : { error: delivery.error }),
+  });
+}
+
+async function handleAdminMailTest(request, response) {
+  requireAdmin(request);
+  const payload = await readJson(request);
+  const email = normalizeEmail(payload.email);
+  const result = await sendTestEmail(email);
+  sendJson(response, 200, {
+    ok: true,
+    emailTo: email,
+    accepted: Array.isArray(result.accepted) ? result.accepted.length : 0,
+    rejected: Array.isArray(result.rejected) ? result.rejected.length : 0,
   });
 }
 
@@ -757,6 +1189,41 @@ async function handleApi(request, response, pathname) {
     return;
   }
 
+  if (pathname === "/api/admin/login") {
+    if (request.method !== "POST") {
+      throw new HttpError(405, "Method not allowed");
+    }
+    await handleAdminLogin(request, response);
+    return;
+  }
+
+  if (pathname === "/api/admin/dashboard") {
+    if (request.method !== "GET") {
+      throw new HttpError(405, "Method not allowed");
+    }
+    await handleAdminDashboard(request, response);
+    return;
+  }
+
+  if (pathname === "/api/admin/mail-test") {
+    if (request.method !== "POST") {
+      throw new HttpError(405, "Method not allowed");
+    }
+    await handleAdminMailTest(request, response);
+    return;
+  }
+
+  const adminResendMatch = pathname.match(
+    /^\/api\/admin\/cards\/([A-Za-z0-9_-]{8,64})\/resend$/
+  );
+  if (adminResendMatch) {
+    if (request.method !== "POST") {
+      throw new HttpError(405, "Method not allowed");
+    }
+    await handleAdminResend(request, response, adminResendMatch[1]);
+    return;
+  }
+
   const match = pathname.match(/^\/api\/cards\/([A-Za-z0-9_-]{8,64})(\/open)?$/);
   if (!match) throw new HttpError(404, "API route not found");
   const [, id, action] = match;
@@ -795,7 +1262,10 @@ function applyCorsHeaders(request, response) {
     "Access-Control-Allow-Methods",
     "GET, HEAD, POST, OPTIONS"
   );
-  response.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept");
+  response.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Accept, Authorization"
+  );
   response.setHeader("Access-Control-Max-Age", "86400");
   response.setHeader("Vary", "Origin");
 }
@@ -846,13 +1316,23 @@ async function handleRequest(request, response) {
     return;
   }
 
-  if (pathname === "/app.js" || pathname === "/styles.css") {
+  if (
+    pathname === "/app.js" ||
+    pathname === "/styles.css" ||
+    pathname === "/admin.js" ||
+    pathname === "/admin.css"
+  ) {
     await serveFile(
       request,
       response,
       path.join(ROOT, pathname.slice(1)),
       "public, max-age=300"
     );
+    return;
+  }
+
+  if (pathname === "/admin.html") {
+    await serveFile(request, response, path.join(ROOT, "admin.html"), "no-cache");
     return;
   }
 

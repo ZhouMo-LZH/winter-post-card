@@ -10,7 +10,7 @@ ENV NODE_ENV=production \
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-COPY --chown=node:node server.js index.html styles.css app.js ./
+COPY --chown=node:node server.js index.html styles.css app.js admin.html admin.css admin.js ./
 COPY --chown=node:node assets ./assets
 
 RUN mkdir -p /app/data && chown node:node /app/data

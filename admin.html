@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b2420" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>冬笺 · 管理台</title>
+    <link rel="stylesheet" href="/admin.css?v=20261229" />
+  </head>
+  <body>
+    <div class="admin-shell">
+      <header class="admin-header">
+        <a class="admin-brand" href="/" aria-label="返回冬笺首页">
+          <span class="admin-mark">冬</span>
+          <span>
+            <strong>冬笺</strong>
+            <small>WINTER POST · ADMIN DESK</small>
+          </span>
+        </a>
+        <div class="admin-header-actions">
+          <span id="sessionState" class="session-state">安全会话</span>
+          <button id="refreshButton" class="quiet-button" type="button" hidden>
+            <i data-lucide="refresh-cw" aria-hidden="true"></i>
+            <span>刷新</span>
+          </button>
+          <button id="logoutButton" class="quiet-button" type="button" hidden>
+            <i data-lucide="log-out" aria-hidden="true"></i>
+            <span>退出</span>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section id="loginScreen" class="login-screen" aria-labelledby="loginTitle">
+          <div class="login-editorial">
+            <p class="admin-kicker"><span></span> PRIVATE OPERATIONS</p>
+            <h1 id="loginTitle">每一封寄出的心意，<br /><em>都值得被确认抵达。</em></h1>
+            <p class="login-lead">
+              查看邮件服务器确认状态、打开记录，并在需要时重新投递。
+            </p>
+            <dl class="login-facts">
+              <div>
+                <dt>01</dt>
+                <dd>SMTP 投递记录</dd>
+              </div>
+              <div>
+                <dt>02</dt>
+                <dd>贺卡打开数据</dd>
+              </div>
+              <div>
+                <dt>03</dt>
+                <dd>失败重发与测信</dd>
+              </div>
+            </dl>
+          </div>
+
+          <form id="loginForm" class="login-form">
+            <div class="form-heading">
+              <span>ADMIN ACCESS</span>
+              <h2>管理员登录</h2>
+              <p>请输入部署环境中配置的管理员密码。</p>
+            </div>
+            <label class="admin-field">
+              <span>管理员密码</span>
+              <input
+                id="passwordInput"
+                type="password"
+                autocomplete="current-password"
+                minlength="8"
+                required
+              />
+            </label>
+            <p id="loginError" class="form-error" hidden role="alert"></p>
+            <button id="loginButton" class="admin-primary" type="submit">
+              <i data-lucide="key-round" aria-hidden="true"></i>
+              <span>进入管理台</span>
+            </button>
+            <p class="security-note">
+              登录凭证仅保存在当前浏览器会话，关闭标签页后自动清除。
+            </p>
+          </form>
+        </section>
+
+        <section id="dashboardScreen" class="dashboard-screen" hidden>
+          <div class="dashboard-heading">
+            <div>
+              <p class="admin-kicker"><span></span> DELIVERY OVERVIEW</p>
+              <h1>投递总览</h1>
+              <p id="dashboardTimestamp">正在读取最新数据</p>
+            </div>
+            <div class="mail-health">
+              <span class="health-light"></span>
+              <div>
+                <small>MAIL SERVICE</small>
+                <strong id="mailHealth">检查中</strong>
+                <span id="mailFrom">-</span>
+              </div>
+            </div>
+          </div>
+
+          <section class="stats-grid" aria-label="统计概览">
+            <article class="stat-card stat-primary">
+              <span>贺卡总数</span>
+              <strong id="statTotal">0</strong>
+              <small>ALL LETTERS</small>
+            </article>
+            <article class="stat-card">
+              <span>SMTP 已接收</span>
+              <strong id="statSent">0</strong>
+              <small>ACCEPTED BY SERVER</small>
+            </article>
+            <article class="stat-card stat-alert">
+              <span>失败 / 待确认</span>
+              <strong id="statIssue">0</strong>
+              <small>NEEDS ATTENTION</small>
+            </article>
+            <article class="stat-card">
+              <span>已打开</span>
+              <strong id="statOpened">0</strong>
+              <small id="statOpenCount">0 次阅读</small>
+            </article>
+          </section>
+
+          <section class="operations-grid">
+            <div class="table-panel">
+              <div class="panel-heading">
+                <div>
+                  <span>RECENT DELIVERIES</span>
+                  <h2>最近寄件</h2>
+                </div>
+                <div class="table-tools">
+                  <label class="search-field">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <input id="searchInput" type="search" placeholder="搜索收件人、邮箱、编号" />
+                  </label>
+                  <select id="statusFilter" aria-label="筛选投递状态">
+                    <option value="all">全部状态</option>
+                    <option value="sent">已接收</option>
+                    <option value="failed">失败</option>
+                    <option value="pending">待确认</option>
+                    <option value="opened">已打开</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>收件人 / 邮箱</th>
+                      <th>封面</th>
+                      <th>抵达时间</th>
+                      <th>投递状态</th>
+                      <th>打开</th>
+                      <th><span class="sr-only">操作</span></th>
+                    </tr>
+                  </thead>
+                  <tbody id="cardsBody"></tbody>
+                </table>
+                <p id="emptyState" class="empty-state" hidden>没有符合条件的寄件。</p>
+              </div>
+            </div>
+
+            <aside class="mail-panel">
+              <div class="panel-heading compact">
+                <div>
+                  <span>SMTP DIAGNOSTICS</span>
+                  <h2>邮件测信</h2>
+                </div>
+                <i data-lucide="send" aria-hidden="true"></i>
+              </div>
+              <p>
+                向指定邮箱发送一封测试邮件，确认当前 SMTP 账号、授权码和发件域配置是否可用。
+              </p>
+              <form id="mailTestForm">
+                <label class="admin-field">
+                  <span>接收测试邮件的地址</span>
+                  <input
+                    id="mailTestEmail"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="email"
+                    maxlength="254"
+                    placeholder="name@example.com"
+                    required
+                  />
+                </label>
+                <button id="mailTestButton" class="admin-secondary" type="submit">
+                  <i data-lucide="flask-conical" aria-hidden="true"></i>
+                  <span>发送测试邮件</span>
+                </button>
+              </form>
+              <div class="mail-guidance">
+                <strong>如何判断收件问题</strong>
+                <p>“服务器已接收”代表 SMTP 已接受投递，不等同于收件箱已读。若收件人未看到，请同时检查垃圾邮件、拦截规则和邮箱地址拼写。</p>
+              </div>
+            </aside>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="admin-toast" role="status" aria-live="polite"></div>
+    <script src="/assets/lucide.min.js?v=20261228"></script>
+    <script src="/admin.js?v=20261228"></script>
+  </body>
+</html>

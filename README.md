@@ -66,6 +66,9 @@ npm start
 | `SMTP_USER` | 发件 QQ 邮箱地址 |
 | `SMTP_PASS` | QQ 邮箱 SMTP 授权码，不是 QQ 登录密码 |
 | `MAIL_FROM` | 一般与 `SMTP_USER` 相同 |
+| `ADMIN_PASSWORD` | 管理员密码，至少 8 位 |
+| `ADMIN_SESSION_SECRET` | 管理员会话签名密钥，至少 24 位随机字符串 |
+| `ADMIN_SESSION_TTL_SECONDS` | 管理员会话有效期，默认 12 小时 |
 
 QQ 邮箱发信前需要在 QQ 邮箱网页版的“设置 > 账号 > POP3/IMAP/SMTP 服务”开启 SMTP，并生成授权码。
 
@@ -96,6 +99,8 @@ MAIL_DRIVER=json
 - `app.js` 中的生产 API 地址为 `https://zmyydshd.cc.cd`，也可以通过 `meta[name="winter-post-api-base"]` 覆盖。
 - `/c/:id` 会重写到首页，再由前端读取卡片 ID 和后端 API。
 
+管理员入口为 `https://zmyyds.cc.cd/admin.html`，登录后可以查看 SMTP 投递记录、打开数据、失败原因、重发指定邮件，并向任意邮箱发送 SMTP 测试信。管理员密码只配置在后端环境变量中，不会写入前端。
+
 当前 API 路由：
 
 ```text
@@ -103,6 +108,10 @@ GET  /api/health
 POST /api/cards
 GET  /api/cards/:id
 POST /api/cards/:id/open
+POST /api/admin/login
+GET  /api/admin/dashboard
+POST /api/admin/cards/:id/resend
+POST /api/admin/mail-test
 ```
 
 `POST /api/cards` 接收：
@@ -147,7 +156,7 @@ Vercel 完成域名验证和 HTTPS 证书签发后，分别在前端、后端项
 npm test
 ```
 
-测试覆盖邮箱校验与测试发信、未来贺卡锁定和正文保密、立即打开、服务重启后的持久化，以及非法请求拒绝。
+测试覆盖邮箱校验、未来贺卡锁定和正文保密、立即打开、服务重启后的持久化、展示字段、管理员鉴权、后台数据、重发和 SMTP 测试信，以及非法请求拒绝。
 
 生产验收应至少检查：
 

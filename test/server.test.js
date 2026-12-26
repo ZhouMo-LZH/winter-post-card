@@ -25,7 +25,7 @@ async function getFreePort() {
   return port;
 }
 
-async function startServer(dataDir) {
+async function startServer(dataDir, overrides = {}) {
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const child = spawn(process.execPath, ["server.js"], {
@@ -44,6 +44,10 @@ async function startServer(dataDir) {
       DB_HOST: "",
       DB_USER: "",
       DB_NAME: "",
+      ADMIN_PASSWORD: "test-admin-password",
+      ADMIN_SESSION_SECRET: "test-admin-session-secret-32-bytes-minimum",
+      ADMIN_SESSION_TTL_SECONDS: "900",
+      ...overrides,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -109,9 +113,16 @@ function baseState(overrides = {}) {
     f: "serif",
     p: "ivory",
     i: "forest",
+    tx: "linen",
+    ck: "",
+    ct: "",
+    cs: "",
+    ca: "left",
+    ma: "left",
+    mu: "snow",
     d: "now",
     dd: "",
-    st: [{ i: "snowflake", x: 30, y: 40, s: 48, z: 1 }],
+    st: [{ i: "holly", x: 30, y: 40, s: 48, z: 1, tone: "gold", rot: -8 }],
     ...overrides,
   };
 }
@@ -172,6 +183,168 @@ test("an immediate card can be opened and records its first open", async (t) => 
   assert.equal(opened.payload.state.m, "愿这个冬天，好消息如约而至。");
   assert.equal(opened.payload.meta.opened, true);
   assert.equal(opened.payload.meta.openCount, 1);
+});
+
+test("presentation controls round-trip and legacy cards receive safe defaults", async (t) => {
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "winter-post-"));
+  const server = await startServer(dataDir);
+  t.after(async () => {
+    await server.stop();
+    await fs.rm(dataDir, { recursive: true, force: true });
+  });
+
+  const created = await createCard(
+    server.baseUrl,
+    baseState({
+      t: "midnight",
+      tx: "fiber",
+      ck: "PRIVATE WINTER EDITION",
+      ct: "ONLY\nFOR YOU",
+      cs: "一封只寄给你的冬信",
+      ca: "right",
+      ma: "center",
+      mu: "starlight",
+      st: [
+        {
+          i: "holly",
+          x: 74,
+          y: 28,
+          s: 68,
+          z: 4,
+          tone: "silver",
+          rot: 24,
+        },
+      ],
+    })
+  );
+  assert.equal(created.response.status, 201);
+
+  const metadata = await requestJson(`${server.baseUrl}/api/cards/${created.payload.id}`);
+  assert.deepEqual(metadata.payload.presentation, {
+    font: "serif",
+    paper: "ivory",
+    ink: "forest",
+    texture: "fiber",
+    coverKicker: "PRIVATE WINTER EDITION",
+    coverTitle: "ONLY\nFOR YOU",
+    coverSubtitle: "一封只寄给你的冬信",
+    coverAlign: "right",
+    messageAlign: "center",
+    music: "starlight",
+  });
+
+  const opened = await requestJson(
+    `${server.baseUrl}/api/cards/${created.payload.id}/open`,
+    { method: "POST" }
+  );
+  assert.equal(opened.response.status, 200);
+  assert.equal(opened.payload.state.tx, "fiber");
+  assert.equal(opened.payload.state.mu, "starlight");
+  assert.deepEqual(opened.payload.state.st[0], {
+    i: "holly",
+    x: 74,
+    y: 28,
+    s: 68,
+    z: 4,
+    tone: "silver",
+    rot: 24,
+  });
+
+  const legacy = await createCard(server.baseUrl, {
+    v: 1,
+    t: "evergreen",
+    r: "旧卡片",
+    m: "旧版本仍然可以拆开。",
+    s: "冬笺",
+    d: "now",
+    st: [],
+  });
+  assert.equal(legacy.response.status, 201);
+  const legacyOpen = await requestJson(
+    `${server.baseUrl}/api/cards/${legacy.payload.id}/open`,
+    { method: "POST" }
+  );
+  assert.equal(legacyOpen.response.status, 200);
+  assert.equal(legacyOpen.payload.state.tx, "linen");
+  assert.equal(legacyOpen.payload.state.mu, "snow");
+  assert.equal(legacyOpen.payload.state.ca, "left");
+  assert.equal(legacyOpen.payload.state.ma, "left");
+});
+
+test("admin APIs require authentication and support overview, resend and SMTP test", async (t) => {
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "winter-post-"));
+  const server = await startServer(dataDir);
+  t.after(async () => {
+    await server.stop();
+    await fs.rm(dataDir, { recursive: true, force: true });
+  });
+
+  const unauthorized = await requestJson(`${server.baseUrl}/api/admin/dashboard`);
+  assert.equal(unauthorized.response.status, 401);
+
+  const wrongPassword = await requestJson(`${server.baseUrl}/api/admin/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: "wrong-password" }),
+  });
+  assert.equal(wrongPassword.response.status, 401);
+
+  const login = await requestJson(`${server.baseUrl}/api/admin/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: "test-admin-password" }),
+  });
+  assert.equal(login.response.status, 200);
+  assert.match(login.payload.token, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+  assert.equal(login.payload.expiresIn, 900);
+
+  const created = await createCard(server.baseUrl, baseState({ m: "后台可见的贺卡" }));
+  assert.equal(created.response.status, 201);
+  const authorization = { Authorization: `Bearer ${login.payload.token}` };
+
+  const dashboard = await requestJson(`${server.baseUrl}/api/admin/dashboard`, {
+    headers: authorization,
+  });
+  assert.equal(dashboard.response.status, 200);
+  assert.equal(dashboard.payload.stats.total, 1);
+  assert.equal(dashboard.payload.stats.sent, 1);
+  assert.equal(dashboard.payload.mail.configured, true);
+  const listedCard = dashboard.payload.cards.find((card) => card.id === created.payload.id);
+  assert.ok(listedCard);
+  assert.equal(listedCard.delivery.status, "sent");
+  assert.equal(listedCard.delivery.email, "recipient@example.com");
+
+  const mailTest = await requestJson(`${server.baseUrl}/api/admin/mail-test`, {
+    method: "POST",
+    headers: { ...authorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "admin-check@example.com" }),
+  });
+  assert.equal(mailTest.response.status, 200);
+  assert.equal(mailTest.payload.ok, true);
+  assert.equal(mailTest.payload.emailTo, "admin-check@example.com");
+
+  const resent = await requestJson(
+    `${server.baseUrl}/api/admin/cards/${created.payload.id}/resend`,
+    {
+      method: "POST",
+      headers: { ...authorization, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "second-recipient@example.com" }),
+    }
+  );
+  assert.equal(resent.response.status, 200);
+  assert.equal(resent.payload.emailTo, "second-recipient@example.com");
+  assert.equal(resent.payload.emailSent, true);
+
+  const refreshed = await requestJson(`${server.baseUrl}/api/admin/dashboard`, {
+    headers: authorization,
+  });
+  const refreshedCard = refreshed.payload.cards.find((card) => card.id === created.payload.id);
+  assert.equal(
+    refreshed.payload.cards.filter((card) => card.id === created.payload.id).length,
+    1
+  );
+  assert.equal(refreshedCard.delivery.email, "second-recipient@example.com");
+  assert.equal(refreshedCard.delivery.attemptCount, 2);
 });
 
 test("cards survive a server restart", async (t) => {

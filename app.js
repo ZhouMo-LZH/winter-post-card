@@ -2,8 +2,9 @@
   "use strict";
 
   const PRODUCTION_API_BASE_URL = "https://zmyydshd.cc.cd";
+  let API_BASE_URL = PRODUCTION_API_BASE_URL;
 
-  function resolveApiBaseUrl() {
+  function getConfiguredApiBaseUrl() {
     const configured = document
       .querySelector('meta[name="winter-post-api-base"]')
       ?.getAttribute("content")
@@ -13,10 +14,30 @@
     if (["127.0.0.1", "localhost", "::1", "[::1]"].includes(window.location.hostname)) {
       return window.location.origin;
     }
-    return PRODUCTION_API_BASE_URL;
+    return "";
   }
 
-  const API_BASE_URL = resolveApiBaseUrl();
+  async function resolveApiBaseUrl() {
+    const configured = getConfiguredApiBaseUrl();
+    if (configured) return configured;
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 3500);
+    try {
+      const response = await fetch(`${window.location.origin}/api/health`, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      const payload = response.ok ? await response.json() : null;
+      if (payload?.storage === "mysql") return window.location.origin;
+    } catch (error) {
+      // A separate API is the normal production fallback.
+    } finally {
+      window.clearTimeout(timeout);
+    }
+    return PRODUCTION_API_BASE_URL;
+  }
 
   function apiUrl(path) {
     return new URL(path, `${API_BASE_URL}/`).toString();
@@ -26,7 +47,7 @@
     {
       id: "evergreen",
       name: "冬青金夜",
-      note: "松风与金色星芒",
+      note: "古典插画 · 松风与星芒",
       image: "/assets/card-evergreen.png",
       color: "#17392d",
       coverKicker: "WINTER POST · 2026",
@@ -37,7 +58,7 @@
     {
       id: "crimson",
       name: "橱窗暖光",
-      note: "雪夜里的玩具橱窗",
+      note: "古典插画 · 雪夜橱窗",
       image: "/assets/card-crimson.png",
       color: "#6f2427",
       coverKicker: "A LITTLE JOY · 2026",
@@ -48,7 +69,7 @@
     {
       id: "glacier",
       name: "霜蓝星愿",
-      note: "蓝紫雪山与冬星",
+      note: "古典插画 · 蓝紫雪山",
       image: "/assets/card-blue.png",
       color: "#324772",
       coverKicker: "STARS ABOVE · 2026",
@@ -59,13 +80,104 @@
     {
       id: "heritage",
       name: "古典花笺",
-      note: "一支花与旧时祝愿",
+      note: "旧时花笺 · 博物馆藏",
       image: "/assets/card-vintage.jpg",
       color: "#343a1f",
       coverKicker: "BEST WISHES · 1900",
       coverTitle: "BEST\nWISHES",
       coverSubtitle: "穿过旧时光的祝福",
       position: "center",
+    },
+    {
+      id: "noel",
+      name: "鎏金圣诞",
+      note: "艺术纸 · 金色星芒",
+      color: "#092d27",
+      background:
+        "radial-gradient(circle at 50% 40%, rgba(244, 207, 128, .82) 0 1.2%, transparent 1.7%), radial-gradient(circle at 50% 40%, rgba(212, 167, 79, .18) 0 18%, transparent 41%), conic-gradient(from 22.5deg at 50% 40%, transparent 0 10deg, rgba(216, 176, 94, .28) 11deg 12deg, transparent 13deg 30deg), linear-gradient(150deg, #041c18, #0b4a3e 58%, #082f29)",
+      coverKicker: "THE GOLDEN HOUR · NO. 01",
+      coverTitle: "NOEL\nEN OR",
+      coverSubtitle: "愿金色钟声落在你的窗前",
+    },
+    {
+      id: "aurora",
+      name: "极光来信",
+      note: "艺术纸 · 流动极光",
+      color: "#123f46",
+      background:
+        "radial-gradient(ellipse at 18% 82%, rgba(101, 221, 181, .54), transparent 42%), radial-gradient(ellipse at 84% 28%, rgba(112, 145, 225, .58), transparent 46%), linear-gradient(145deg, #071b2a, #114f55 62%, #102c3e)",
+      coverKicker: "LETTERS UNDER THE AURORA",
+      coverTitle: "A SKY\nFULL OF WISHES",
+      coverSubtitle: "把北方的光，寄给南方的你",
+    },
+    {
+      id: "alabaster",
+      name: "瓷白火漆",
+      note: "极简纸 · 朱砂火漆",
+      color: "#ece9df",
+      background:
+        "radial-gradient(circle at 72% 72%, #8e2430 0 4.5%, #6e1824 4.8% 7%, transparent 7.3%), linear-gradient(115deg, transparent 0 67%, rgba(126, 103, 69, .13) 67.2% 67.7%, transparent 68%), linear-gradient(150deg, #f8f5ed, #e8e2d6)",
+      dark: true,
+      coverKicker: "A QUIET NOTE · PRIVATE",
+      coverTitle: "WITH\nLOVE",
+      coverSubtitle: "所有留白，都写着你的名字",
+    },
+    {
+      id: "deco",
+      name: "装饰艺术",
+      note: "黑金几何 · 盖茨比式",
+      color: "#101922",
+      background:
+        "linear-gradient(30deg, transparent 47%, rgba(203, 164, 91, .62) 48% 49%, transparent 50%) 0 0 / 42px 42px, linear-gradient(-30deg, transparent 47%, rgba(203, 164, 91, .28) 48% 49%, transparent 50%) 0 0 / 42px 42px, radial-gradient(circle at 50% 38%, rgba(217, 183, 111, .22), transparent 30%), linear-gradient(165deg, #071119, #122b37)",
+      coverKicker: "THE ART DECO LETTER",
+      coverTitle: "WINTER\nSOIREE",
+      coverSubtitle: "敬这一场雪，也敬与你相遇",
+    },
+    {
+      id: "camellia",
+      name: "山茶夜宴",
+      note: "绛红丝绒 · 山茶盛放",
+      color: "#561c28",
+      background:
+        "radial-gradient(circle at 20% 20%, rgba(225, 150, 143, .78) 0 2%, transparent 2.5%), radial-gradient(circle at 25% 26%, rgba(187, 83, 91, .65) 0 4%, transparent 4.5%), radial-gradient(circle at 72% 78%, rgba(213, 131, 128, .55) 0 3%, transparent 3.5%), radial-gradient(circle at 70% 74%, rgba(152, 46, 58, .7) 0 7%, transparent 7.5%), linear-gradient(145deg, #2c0d16, #6a202e 60%, #38111b)",
+      coverKicker: "A CAMELLIA FOR YOU",
+      coverTitle: "TENDER\nNOCTURNE",
+      coverSubtitle: "等一场雪，也等一句晚安",
+    },
+    {
+      id: "frost",
+      name: "霜晶博物馆",
+      note: "银蓝晶体 · 冷调高光",
+      color: "#b9cbd0",
+      background:
+        "linear-gradient(45deg, transparent 47%, rgba(255, 255, 255, .7) 48% 49%, transparent 50%) 0 0 / 46px 46px, linear-gradient(-45deg, transparent 47%, rgba(75, 110, 122, .28) 48% 49%, transparent 50%) 0 0 / 46px 46px, radial-gradient(circle at 50% 42%, rgba(255, 255, 255, .92), transparent 18%), linear-gradient(145deg, #dce8e8, #91adb4)",
+      dark: true,
+      coverKicker: "MUSEUM OF FROST · 12",
+      coverTitle: "CRYSTAL\nMEMORY",
+      coverSubtitle: "把易碎的瞬间，珍藏成永恒",
+    },
+    {
+      id: "archive",
+      name: "旧邮局",
+      note: "档案纸 · 墨绿邮戳",
+      color: "#d8c9aa",
+      background:
+        "radial-gradient(circle at 76% 24%, transparent 0 8%, rgba(50, 83, 63, .72) 8.3% 8.8%, transparent 9.1% 12%, rgba(50, 83, 63, .42) 12.3% 12.6%, transparent 13%), repeating-linear-gradient(0deg, transparent 0 4px, rgba(87, 64, 36, .035) 5px), linear-gradient(145deg, #eadfc9, #c9b88f)",
+      dark: true,
+      coverKicker: "POSTE RESTANTE · 1927",
+      coverTitle: "A LETTER\nFOR YOU",
+      coverSubtitle: "见字如面，展信舒颜",
+    },
+    {
+      id: "midnight",
+      name: "午夜蓝调",
+      note: "丝绒蓝 · 银色月桂",
+      color: "#101a31",
+      background:
+        "radial-gradient(ellipse at 72% 24%, rgba(214, 225, 255, .34), transparent 24%), radial-gradient(circle at 23% 72%, rgba(184, 151, 91, .32) 0 1px, transparent 1.7px), radial-gradient(circle at 82% 66%, rgba(255, 255, 255, .7) 0 1px, transparent 1.6px), linear-gradient(145deg, #070d1d, #172746 58%, #0c1730)",
+      coverKicker: "THE MIDNIGHT EDITION · 2026",
+      coverTitle: "BENEATH\nTHE STARS",
+      coverSubtitle: "把最安静的思念，留给最亮的星",
     },
   ];
 
@@ -74,31 +186,58 @@
     snow: "#e9e8df",
     sage: "#dce1d2",
     blush: "#ead7cf",
+    porcelain: "#f5f2e9",
+    midnight: "#263842",
   };
 
   const INK_COLORS = {
-    forest: "#253c31",
-    ink: "#1c1c19",
-    wine: "#6e292b",
-    sepia: "#654d36",
+    forest: { color: "#174438", rgb: "23, 68, 56", onDark: "#d8e9dd", onDarkRgb: "216, 233, 221" },
+    ink: { color: "#171918", rgb: "23, 25, 24", onDark: "#f2eee4", onDarkRgb: "242, 238, 228" },
+    wine: { color: "#7c2430", rgb: "124, 36, 48", onDark: "#f4c8ca", onDarkRgb: "244, 200, 202" },
+    sepia: { color: "#715036", rgb: "113, 80, 54", onDark: "#efd6b5", onDarkRgb: "239, 214, 181" },
+    cobalt: { color: "#244b78", rgb: "36, 75, 120", onDark: "#c8dcff", onDarkRgb: "200, 220, 255" },
+    plum: { color: "#5d314e", rgb: "93, 49, 78", onDark: "#f0c9e3", onDarkRgb: "240, 201, 227" },
+  };
+
+  const DARK_PAPERS = new Set(["midnight"]);
+  const TEXTURES = new Set(["linen", "fiber", "smooth"]);
+  const MESSAGE_ALIGNS = new Set(["left", "center"]);
+  const COVER_ALIGNS = new Set(["left", "center", "right"]);
+
+  const STICKER_TONES = {
+    gold: "#b9893f",
+    silver: "#aeb8bd",
+    rose: "#b97778",
+    ruby: "#8d2834",
   };
 
   const STICKER_META = {
-    snowflake: { name: "雪花", color: "#a98547" },
-    star: { name: "星芒", color: "#b48736" },
-    gift: { name: "礼物", color: "#8d3b39" },
-    heart: { name: "爱心", color: "#9a3d40" },
-    "tree-pine": { name: "松树", color: "#315c45" },
-    bell: { name: "铃铛", color: "#aa7832" },
-    sparkles: { name: "闪光", color: "#b18a45" },
-    feather: { name: "羽毛", color: "#5f725f" },
+    holly: { name: "冬青鎏金", tone: "gold" },
+    "wax-seal": { name: "火漆徽记", tone: "ruby" },
+    laurel: { name: "月桂冠", tone: "gold" },
+    orbit: { name: "星轨", tone: "silver" },
+    camellia: { name: "山茶花", tone: "rose" },
+    ribbon: { name: "缎带结", tone: "ruby" },
+    postmark: { name: "旧邮戳", tone: "gold" },
+    frost: { name: "霜晶", tone: "silver" },
+    moon: { name: "月相", tone: "gold" },
+    deco: { name: "装饰艺术", tone: "gold" },
+    stamp: { name: "珍藏邮票", tone: "rose" },
+    crest: { name: "私人纹章", tone: "gold" },
+  };
+
+  const MUSIC_TRACKS = {
+    snow: { name: "雪落琴房", note: "清透钢琴 · 安静缓慢" },
+    hearth: { name: "壁炉暖章", note: "木质弦乐 · 温暖松弛" },
+    starlight: { name: "星光八音盒", note: "纤细钟琴 · 梦境闪烁" },
   };
 
   const PANEL_META = {
     templates: ["01 · COVER", "选择封面"],
     text: ["02 · WORDS", "写下想说的话"],
-    stickers: ["03 · DETAILS", "添一点装饰"],
-    paper: ["04 · PAPER", "挑选纸张"],
+    stickers: ["03 · DETAILS", "添加收藏级纹章"],
+    paper: ["04 · PAPER", "纸色与水墨"],
+    music: ["05 · SOUND", "选择随信配乐"],
   };
 
   const DEFAULT_STATE = {
@@ -110,6 +249,13 @@
     font: "serif",
     paper: "ivory",
     ink: "forest",
+    texture: "linen",
+    coverKicker: "",
+    coverTitle: "",
+    coverSubtitle: "",
+    coverAlign: "left",
+    messageAlign: "left",
+    music: "snow",
     stickers: [],
     delivery: "xmas",
     customDate: "",
@@ -141,12 +287,17 @@
     messageDisplay: document.querySelector("#messageDisplay"),
     signatureDisplay: document.querySelector("#signatureDisplay"),
     messageCount: document.querySelector("#messageCount"),
+    coverKickerInput: document.querySelector("#coverKickerInput"),
+    coverTitleInput: document.querySelector("#coverTitleInput"),
+    coverSubtitleInput: document.querySelector("#coverSubtitleInput"),
     templateGrid: document.querySelector("#templateGrid"),
     stickerPalette: document.querySelector("#stickerPalette"),
     cardStickers: document.querySelector("#cardStickers"),
     stickerControls: document.querySelector("#stickerControls"),
     selectedStickerName: document.querySelector("#selectedStickerName"),
     stickerSize: document.querySelector("#stickerSize"),
+    stickerRotation: document.querySelector("#stickerRotation"),
+    stickerToneOptions: document.querySelector("#stickerToneOptions"),
     layerBack: document.querySelector("#layerBack"),
     layerFront: document.querySelector("#layerFront"),
     deleteSticker: document.querySelector("#deleteSticker"),
@@ -182,17 +333,27 @@
     envelopeRecipient: document.querySelector("#envelopeRecipient"),
     shareLockStatus: document.querySelector("#shareLockStatus"),
     shareLockStatusText: document.querySelector("#shareLockStatusText"),
+    shareMusicName: document.querySelector("#shareMusicName"),
+    recipientMusicToggle: document.querySelector("#recipientMusicToggle"),
     sharedCardHost: document.querySelector("#sharedCardHost"),
     deliveryNote: document.querySelector("#deliveryNote"),
+    deliveryResultTitle: document.querySelector("#deliveryResultTitle"),
     toast: document.querySelector("#toast"),
     snowfield: document.querySelector("#snowfield"),
+    runtimeError: document.querySelector("#runtimeError"),
+    selectedMusicName: document.querySelector("#selectedMusicName"),
   };
 
   let state = createDefaultState();
   let selectedStickerId = null;
   let openedFromHash = false;
   let soundEnabled = false;
+  let recipientMusicEnabled = true;
   let audioContext = null;
+  let musicBus = null;
+  let musicTimer = null;
+  let musicStep = 0;
+  let activeMusicId = null;
   let toastTimer = null;
   let packingTimer = null;
   let sceneBusy = false;
@@ -201,6 +362,7 @@
   let shareRequestPending = false;
   let shareRevealPending = false;
   let remoteLockTimer = null;
+  let stickerMovedDuringPointer = false;
 
   function createDefaultState() {
     return {
@@ -213,6 +375,44 @@
     return Math.min(Math.max(value, min), max);
   }
 
+  function hasOwn(object, key) {
+    return Object.prototype.hasOwnProperty.call(object, key);
+  }
+
+  function renderMultiline(element, value) {
+    element.replaceChildren();
+    String(value)
+      .split(/\r?\n/)
+      .forEach((line, index, lines) => {
+        if (index > 0) element.append(document.createElement("br"));
+        element.append(document.createTextNode(line));
+      });
+  }
+
+  function getStickerMarkup(iconName) {
+    const common =
+      'viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+    const marks = {
+      holly: `<svg ${common}><path d="M50 72C38 60 27 43 30 24c14 2 27 14 25 30"/><path d="M51 72c8-13 18-28 12-45-13 1-25 16-17 31"/><path d="M48 71c-13-4-26 0-34 9"/><circle cx="63" cy="68" r="5" fill="currentColor" stroke="none"/><circle cx="71" cy="61" r="4" fill="currentColor" stroke="none"/><path d="M49 76v12"/></svg>`,
+      "wax-seal": `<svg ${common}><path d="M35 47c0-9 7-16 15-16s15 7 15 16c8 4 13 10 10 18-4 10-14 14-25 14s-21-4-25-14c-3-8 2-14 10-18Z" fill="currentColor" fill-opacity=".13"/><circle cx="50" cy="56" r="17"/><path d="m50 44 3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9Z" fill="currentColor" stroke="none"/><path d="M32 79c-2 6 1 10 5 12m31-12c2 6-1 10-5 12"/></svg>`,
+      laurel: `<svg ${common}><path d="M50 80V33"/><path d="M49 67c-15 1-24-7-27-18 13-2 23 4 27 14"/><path d="M49 53C36 51 30 42 31 31c12 1 20 9 20 18"/><path d="M51 66c15 1 24-7 27-18-13-2-23 4-27 14"/><path d="M51 53c13-2 19-11 18-22-12 1-20 9-20 18"/><path d="M42 80h16"/><path d="m50 24-4 7h8l-4-7Z" fill="currentColor" stroke="none"/></svg>`,
+      orbit: `<svg ${common}><ellipse cx="50" cy="51" rx="37" ry="18" transform="rotate(-25 50 51)"/><ellipse cx="50" cy="51" rx="34" ry="13" transform="rotate(38 50 51)" stroke-dasharray="2 5"/><circle cx="50" cy="51" r="5" fill="currentColor" stroke="none"/><circle cx="80" cy="30" r="2.5" fill="currentColor" stroke="none"/><path d="m21 76 1.5 4.5L27 82l-4.5 1.5L21 88l-1.5-4.5L15 82l4.5-1.5L21 76Z" fill="currentColor" stroke="none"/></svg>`,
+      camellia: `<svg ${common}><path d="M50 50c-14-5-18-17-12-25 7-10 21-6 22 6 4-11 18-15 25-5 6 9-2 20-16 24 14 2 23 12 17 22-6 9-19 4-24-5-2 12-16 17-23 7-6-9 0-19 11-24Z"/><circle cx="50" cy="50" r="7" fill="currentColor" fill-opacity=".28"/><path d="M50 57c2 10 1 20-4 29m5-18c7 3 13 8 17 15"/></svg>`,
+      ribbon: `<svg ${common}><path d="M47 50C36 35 18 31 15 43c-3 13 17 21 32 7Z"/><path d="M53 50c11-15 29-19 32-7 3 13-17 21-32 7Z"/><circle cx="50" cy="50" r="8" fill="currentColor" fill-opacity=".24"/><path d="M44 57 32 86l18-8 18 8-12-29"/><path d="M32 86 26 75m42 11 6-11"/></svg>`,
+      postmark: `<svg ${common}><circle cx="43" cy="48" r="28"/><circle cx="43" cy="48" r="22" stroke-dasharray="3 3"/><path d="M31 49h24M43 36v24"/><path d="M70 39c10-3 17-1 23 3M73 47c8-2 14 0 19 3M76 55c6-1 11 1 15 3"/><path d="M33 67c5 4 10 7 17 8"/></svg>`,
+      frost: `<svg ${common}><path d="M50 15v70M20 32l60 36M80 32 20 68"/><path d="m50 15-8 8m8-8 8 8M50 85l-8-8m8 8 8-8M20 32l11 1m-11-1 3-10m57 10-11 1m11-1-3-10M80 68l-11-1m11 1-3 10M20 68l11-1m-11 1 3 10"/><circle cx="50" cy="50" r="5" fill="currentColor" stroke="none"/></svg>`,
+      moon: `<svg ${common}><path d="M59 18c-16 5-25 21-20 37 4 13 16 21 30 20-8 9-21 13-33 9-17-6-26-24-20-41 5-15 25-26 43-25Z" fill="currentColor" fill-opacity=".13"/><circle cx="76" cy="30" r="3" fill="currentColor" stroke="none"/><path d="m82 49 1.5 4.5L88 55l-4.5 1.5L82 61l-1.5-4.5L76 55l4.5-1.5L82 49Zm-18 27 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z" fill="currentColor" stroke="none"/></svg>`,
+      deco: `<svg ${common}><path d="M50 17 79 50 50 83 21 50 50 17Z"/><path d="M50 25 71 50 50 75 29 50 50 25Z" stroke-opacity=".65"/><path d="M21 50h58M50 17v66M30 30l40 40M70 30 30 70"/><circle cx="50" cy="50" r="7" fill="currentColor" fill-opacity=".3"/><path d="M50 8v10m0 64v10M8 50h10m64 0h10"/></svg>`,
+      stamp: `<svg ${common}><path d="M23 20h54v60H23z" stroke-dasharray="4 3"/><path d="M30 27h40v46H30z"/><path d="m50 35 4 12 12 4-12 4-4 12-4-12-12-4 12-4 4-12Z" fill="currentColor" stroke="none"/><path d="M27 74c15-9 31-9 46 0" stroke-opacity=".55"/></svg>`,
+      crest: `<svg ${common}><path d="M50 14 78 25v23c0 19-12 31-28 39-16-8-28-20-28-39V25l28-11Z"/><path d="M50 23 69 31v17c0 13-8 21-19 28-11-7-19-15-19-28V31l19-8Z" stroke-opacity=".62"/><path d="m50 32 4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1 4-10Z" fill="currentColor" stroke="none"/><path d="M39 82h22"/></svg>`,
+    };
+    return marks[iconName] || marks.laurel;
+  }
+
+  function getStickerColor(sticker) {
+    return STICKER_TONES[sticker.tone] || STICKER_TONES[STICKER_META[sticker.icon]?.tone] || STICKER_TONES.gold;
+  }
+
   function safeCreateIcons() {
     if (window.lucide && typeof window.lucide.createIcons === "function") {
       window.lucide.createIcons({
@@ -221,6 +421,10 @@
         },
       });
     }
+  }
+
+  function showRuntimeError() {
+    if (els.runtimeError) els.runtimeError.hidden = false;
   }
 
   function getDeliveryDates() {
@@ -290,9 +494,13 @@
       button.setAttribute("aria-label", `选择封面：${template.name}`);
 
       const thumb = document.createElement("span");
-      thumb.className = "template-thumb";
-      thumb.style.backgroundImage = `url("${template.image}")`;
-      thumb.style.backgroundPosition = template.position;
+      thumb.className = `template-thumb template-art--${template.id}`;
+      if (template.image) {
+        thumb.style.backgroundImage = `url("${template.image}")`;
+        thumb.style.backgroundPosition = template.position;
+      } else {
+        thumb.style.backgroundImage = template.background;
+      }
 
       const thumbLabel = document.createElement("span");
       thumbLabel.className = "template-thumb-label";
@@ -306,45 +514,115 @@
       captionNote.textContent = template.note;
       caption.append(captionName, captionNote);
 
-      thumb.append(thumbLabel);
+      const edition = document.createElement("span");
+      edition.className = "template-edition";
+      edition.textContent = `NO. ${String(TEMPLATES.indexOf(template) + 1).padStart(2, "0")}`;
+
+      thumb.append(edition, thumbLabel);
       button.append(thumb, caption);
       els.templateGrid.append(button);
     });
+  }
+
+  function renderStickerGrid() {
+    els.stickerPalette.replaceChildren();
+
+    Object.entries(STICKER_META).forEach(([iconName, meta]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.sticker = iconName;
+      button.setAttribute("aria-label", `添加${meta.name}贴纸`);
+      button.title = meta.name;
+      button.innerHTML = `
+        <span class="sticker-palette-art" aria-hidden="true">${getStickerMarkup(iconName)}</span>
+        <span>${meta.name}</span>
+      `;
+      els.stickerPalette.append(button);
+    });
+  }
+
+  function getCoverCopy(template) {
+    return {
+      kicker: state.coverKicker.trim() || template.coverKicker,
+      title: state.coverTitle.trim() || template.coverTitle,
+      subtitle: state.coverSubtitle.trim() || template.coverSubtitle,
+    };
+  }
+
+  function getInkTheme() {
+    const theme = INK_COLORS[state.ink] || INK_COLORS.forest;
+    if (!DARK_PAPERS.has(state.paper)) {
+      return { color: theme.color, rgb: theme.rgb };
+    }
+    return {
+      color: theme.onDark || "#f2eee4",
+      rgb: theme.onDarkRgb || "242, 238, 228",
+    };
   }
 
   function renderCard() {
     const template = getCurrentTemplate();
     els.cardObject.dataset.template = template.id;
     els.cardObject.dataset.font = state.font;
+    els.cardObject.dataset.coverAlign = state.coverAlign;
+    els.cardObject.dataset.messageAlign = state.messageAlign;
+    els.cardObject.classList.toggle("has-dark-cover", Boolean(template.dark));
 
     els.coverArt.style.backgroundColor = template.color;
-    els.coverArt.style.backgroundImage = `url("${template.image}")`;
-    els.coverArt.style.backgroundPosition = template.position;
+    els.coverArt.style.backgroundImage = template.image
+      ? `url("${template.image}")`
+      : template.background;
+    els.coverArt.style.backgroundPosition = template.position || "center";
     els.closedCoverArt.style.backgroundColor = template.color;
-    els.closedCoverArt.style.backgroundImage = `url("${template.image}")`;
-    els.closedCoverArt.style.backgroundPosition = template.position;
+    els.closedCoverArt.style.backgroundImage = template.image
+      ? `url("${template.image}")`
+      : template.background;
+    els.closedCoverArt.style.backgroundPosition = template.position || "center";
 
-    els.coverKicker.textContent = template.coverKicker;
-    els.coverTitle.innerHTML = template.coverTitle.replace(/\n/g, "<br />");
-    els.coverSubtitle.textContent = template.coverSubtitle;
+    const coverCopy = getCoverCopy(template);
+    els.coverKicker.textContent = coverCopy.kicker;
+    renderMultiline(els.coverTitle, coverCopy.title);
+    els.coverSubtitle.textContent = coverCopy.subtitle;
     els.stageTemplateName.textContent = template.name;
 
+    const closedCopy = els.cardObject.querySelector(".closed-card .cover-copy");
+    if (closedCopy) {
+      closedCopy.children[0].textContent = coverCopy.kicker;
+      renderMultiline(closedCopy.children[1], coverCopy.title);
+      closedCopy.children[2].textContent = coverCopy.subtitle;
+    }
+
     const rightPage = document.querySelector(".card-right");
+    const ink = getInkTheme();
     rightPage.style.backgroundColor = PAPER_COLORS[state.paper];
-    rightPage.style.color = INK_COLORS[state.ink];
+    rightPage.style.color = ink.color;
+    rightPage.style.setProperty("--ink-color", ink.color);
+    rightPage.style.setProperty("--ink-rgb", ink.rgb);
+    rightPage.dataset.paper = state.paper;
+    rightPage.dataset.texture = state.texture;
 
     const activeElement = document.activeElement;
     if (activeElement !== els.recipientInput) els.recipientInput.value = state.recipient;
     if (activeElement !== els.messageInput) els.messageInput.value = state.message;
     if (activeElement !== els.signatureInput) els.signatureInput.value = state.signature;
+    if (activeElement !== els.coverKickerInput) els.coverKickerInput.value = state.coverKicker;
+    if (activeElement !== els.coverTitleInput) els.coverTitleInput.value = state.coverTitle;
+    if (activeElement !== els.coverSubtitleInput) {
+      els.coverSubtitleInput.value = state.coverSubtitle;
+    }
     if (activeElement !== els.recipientDisplay) els.recipientDisplay.textContent = state.recipient;
     if (activeElement !== els.messageDisplay) els.messageDisplay.textContent = state.message;
     if (activeElement !== els.signatureDisplay) els.signatureDisplay.textContent = state.signature;
     els.messageCount.textContent = String(state.message.length);
 
     els.packingCardArt.style.backgroundColor = template.color;
-    els.packingCardArt.style.backgroundImage = `url("${template.image}")`;
-    els.packingCardArt.style.backgroundPosition = template.position;
+    els.packingCardArt.style.backgroundImage = template.image
+      ? `url("${template.image}")`
+      : template.background;
+    els.packingCardArt.style.backgroundPosition = template.position || "center";
+    const music = MUSIC_TRACKS[state.music] || MUSIC_TRACKS.snow;
+    els.selectedMusicName.textContent = music.name;
+    els.shareMusicName.textContent = music.name;
     updateStageCaption();
   }
 
@@ -408,18 +686,55 @@
       button.classList.toggle("is-selected", selected);
       button.setAttribute("aria-checked", String(selected));
     });
+
+    document.querySelectorAll("[data-texture]").forEach((button) => {
+      const selected = button.dataset.texture === state.texture;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-checked", String(selected));
+    });
+
+    document.querySelectorAll("[data-align]").forEach((button) => {
+      const selected = button.dataset.align === state.coverAlign;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-checked", String(selected));
+    });
+
+    document.querySelectorAll("[data-message-align]").forEach((button) => {
+      const selected = button.dataset.messageAlign === state.messageAlign;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-checked", String(selected));
+    });
+
+    document.querySelectorAll("[data-music]").forEach((button) => {
+      const selected = button.dataset.music === state.music;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-checked", String(selected));
+    });
   }
 
   function renderStickerControls() {
     const selected = state.stickers.find((sticker) => sticker.id === selectedStickerId);
+    const selectedMeta = selected ? STICKER_META[selected.icon] || null : null;
     const hasSelection = Boolean(selected);
     els.stickerControls.classList.toggle("is-disabled", !hasSelection);
-    els.selectedStickerName.textContent = selected ? STICKER_META[selected.icon].name : "尚未选择";
+    els.selectedStickerName.textContent = selectedMeta ? selectedMeta.name : "尚未选择";
     els.stickerSize.disabled = !hasSelection;
+    els.stickerRotation.disabled = !hasSelection;
     els.layerBack.disabled = !hasSelection;
     els.layerFront.disabled = !hasSelection;
     els.deleteSticker.disabled = !hasSelection;
     if (selected) els.stickerSize.value = String(selected.size);
+    if (selected) els.stickerRotation.value = String(selected.rotation || 0);
+    document.querySelectorAll("[data-sticker-tone]").forEach((button) => {
+      const isSelected = Boolean(
+        selected &&
+          button.dataset.stickerTone ===
+            (selected.tone || selectedMeta?.tone || "gold")
+      );
+      button.classList.toggle("is-selected", isSelected);
+      button.setAttribute("aria-checked", String(isSelected));
+      button.disabled = !hasSelection;
+    });
   }
 
   function renderStickers() {
@@ -429,7 +744,7 @@
       .slice()
       .sort((a, b) => a.z - b.z)
       .forEach((sticker) => {
-        const meta = STICKER_META[sticker.icon] || STICKER_META.star;
+        const meta = STICKER_META[sticker.icon] || STICKER_META.laurel;
         const element = document.createElement("button");
         element.type = "button";
         element.className = "sticker";
@@ -439,9 +754,10 @@
         element.style.top = `${sticker.y}%`;
         element.style.zIndex = String(sticker.z);
         element.style.setProperty("--sticker-size", `${sticker.size}px`);
-        element.style.setProperty("--sticker-color", meta.color);
+        element.style.setProperty("--sticker-color", getStickerColor(sticker));
+        element.style.setProperty("--sticker-rotation", `${sticker.rotation || 0}deg`);
         element.classList.toggle("is-selected", sticker.id === selectedStickerId);
-        element.innerHTML = `<i data-lucide="${sticker.icon}" aria-hidden="true"></i>`;
+        element.innerHTML = getStickerMarkup(sticker.icon);
         els.cardStickers.append(element);
       });
 
@@ -454,6 +770,7 @@
     renderSelections();
     renderStickers();
     renderDeliverySummary();
+    updateRecipientMusicButton();
   }
 
   function setTemplate(templateId, playSound = false) {
@@ -496,6 +813,8 @@
       y: 22 + Math.round(Math.random() * 48),
       size: 48,
       z: maxZ + 1,
+      tone: STICKER_META[iconName].tone,
+      rotation: Math.round(Math.random() * 12 - 6),
     };
     state.stickers.push(sticker);
     selectedStickerId = id;
@@ -524,6 +843,8 @@
       element.style.top = `${sticker.y}%`;
       element.style.zIndex = String(sticker.z);
       element.style.setProperty("--sticker-size", `${sticker.size}px`);
+      element.style.setProperty("--sticker-color", getStickerColor(sticker));
+      element.style.setProperty("--sticker-rotation", `${sticker.rotation || 0}deg`);
     }
   }
 
@@ -654,6 +975,155 @@
     second.stop(now + 0.8);
   }
 
+  function scheduleMusicTone(context, destination, options) {
+    const {
+      frequency,
+      type = "sine",
+      start = context.currentTime,
+      duration = 1.2,
+      volume = 0.035,
+      detune = 0,
+    } = options;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    oscillator.detune.setValueAtTime(detune, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(gain);
+    gain.connect(destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.05);
+  }
+
+  function scheduleMusicStep(trackId, step, context, destination) {
+    const now = context.currentTime;
+    if (trackId === "hearth") {
+      const chords = [
+        [130.81, 164.81, 196.0],
+        [110.0, 146.83, 174.61],
+        [98.0, 130.81, 164.81],
+        [116.54, 146.83, 196.0],
+      ];
+      const chord = chords[step % chords.length];
+      chord.forEach((frequency, index) => {
+        scheduleMusicTone(context, destination, {
+          frequency,
+          type: index === 0 ? "triangle" : "sine",
+          duration: 4.4,
+          volume: 0.018,
+          detune: index * 2 - 2,
+          start: now + index * 0.04,
+        });
+      });
+      return;
+    }
+
+    if (trackId === "starlight") {
+      const notes = [1046.5, 1318.51, 1567.98, 1396.91, 1174.66, 1567.98, 2093, 1760];
+      const frequency = notes[step % notes.length];
+      scheduleMusicTone(context, destination, {
+        frequency,
+        type: "sine",
+        duration: 1.35,
+        volume: 0.026,
+        start: now,
+      });
+      if (step % 4 === 0) {
+        scheduleMusicTone(context, destination, {
+          frequency: frequency / 2,
+          type: "triangle",
+          duration: 2.2,
+          volume: 0.009,
+          start: now + 0.08,
+        });
+      }
+      return;
+    }
+
+    const melody = [392, 493.88, 587.33, 493.88, 440, 523.25, 659.25, 523.25];
+    const frequency = melody[step % melody.length];
+    scheduleMusicTone(context, destination, {
+      frequency,
+      type: "triangle",
+      duration: 1.7,
+      volume: 0.021,
+      start: now,
+    });
+    if (step % 2 === 0) {
+      scheduleMusicTone(context, destination, {
+        frequency: frequency / 2,
+        type: "sine",
+        duration: 2.6,
+        volume: 0.012,
+        start: now + 0.04,
+      });
+    }
+  }
+
+  function stopBackgroundMusic() {
+    window.clearInterval(musicTimer);
+    musicTimer = null;
+    activeMusicId = null;
+    musicStep = 0;
+    if (!musicBus) return;
+    const previousBus = musicBus;
+    musicBus = null;
+    const now = previousBus.context.currentTime;
+    try {
+      previousBus.gain.gain.cancelScheduledValues(now);
+      previousBus.gain.gain.setValueAtTime(Math.max(previousBus.gain.gain.value, 0.0001), now);
+      previousBus.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      window.setTimeout(() => previousBus.gain.disconnect(), 700);
+    } catch (error) {
+      previousBus.gain.disconnect();
+    }
+  }
+
+  function startBackgroundMusic(trackId = state.music) {
+    if (!MUSIC_TRACKS[trackId]) return;
+    stopBackgroundMusic();
+    const context = getAudioContext();
+    if (!context) {
+      showToast("当前浏览器无法播放背景音乐");
+      return;
+    }
+
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.8, context.currentTime + 1.2);
+    gain.connect(context.destination);
+    musicBus = { context, gain };
+    activeMusicId = trackId;
+    musicStep = 0;
+
+    const advance = () => {
+      if (!musicBus || activeMusicId !== trackId) return;
+      scheduleMusicStep(trackId, musicStep, musicBus.context, musicBus.gain);
+      musicStep += 1;
+    };
+
+    advance();
+    const interval = trackId === "starlight" ? 620 : trackId === "hearth" ? 1450 : 920;
+    musicTimer = window.setInterval(advance, interval);
+  }
+
+  function updateRecipientMusicButton() {
+    if (!els.recipientMusicToggle) return;
+    els.recipientMusicToggle.classList.toggle("is-muted", !recipientMusicEnabled);
+    els.recipientMusicToggle.setAttribute("aria-pressed", String(recipientMusicEnabled));
+    els.recipientMusicToggle.setAttribute(
+      "aria-label",
+      recipientMusicEnabled ? "关闭背景音乐" : "开启背景音乐"
+    );
+    els.recipientMusicToggle.innerHTML = `<i data-lucide="${
+      recipientMusicEnabled ? "music-2" : "volume-x"
+    }" aria-hidden="true"></i>`;
+    safeCreateIcons();
+  }
+
   function toggleSound() {
     soundEnabled = !soundEnabled;
     els.soundToggle.classList.toggle("is-active", soundEnabled);
@@ -663,7 +1133,11 @@
     safeCreateIcons();
     if (soundEnabled) {
       playChime(523, 0.035);
+      startBackgroundMusic(state.music);
       showToast("声音已开启");
+    } else {
+      stopBackgroundMusic();
+      showToast("声音已关闭");
     }
   }
 
@@ -687,6 +1161,7 @@
   function beginOpening() {
     if (sceneBusy || els.openingScene.classList.contains("is-opening")) return;
     els.openingScene.classList.add("is-opening");
+    stopBackgroundMusic();
     if (soundEnabled) playChime(440, 0.035);
 
     window.setTimeout(() => {
@@ -834,6 +1309,13 @@
       f: state.font,
       p: state.paper,
       i: state.ink,
+      tx: state.texture,
+      ck: state.coverKicker.trim(),
+      ct: state.coverTitle.trim(),
+      cs: state.coverSubtitle.trim(),
+      ca: state.coverAlign,
+      ma: state.messageAlign,
+      mu: state.music,
       d: state.delivery,
       dd: state.customDate,
       st: state.stickers.map((sticker) => ({
@@ -842,6 +1324,8 @@
         y: sticker.y,
         s: sticker.size,
         z: sticker.z,
+        tone: sticker.tone,
+        rot: sticker.rotation || 0,
       })),
     };
   }
@@ -861,8 +1345,15 @@
     if (typeof input.m === "string") next.message = input.m.slice(0, 150);
     if (typeof input.s === "string") next.signature = input.s.slice(0, 28);
     if (["serif", "sans", "script"].includes(input.f)) next.font = input.f;
-    if (Object.hasOwn(PAPER_COLORS, input.p)) next.paper = input.p;
-    if (Object.hasOwn(INK_COLORS, input.i)) next.ink = input.i;
+    if (hasOwn(PAPER_COLORS, input.p)) next.paper = input.p;
+    if (hasOwn(INK_COLORS, input.i)) next.ink = input.i;
+    if (TEXTURES.has(input.tx)) next.texture = input.tx;
+    if (typeof input.ck === "string") next.coverKicker = input.ck.slice(0, 32);
+    if (typeof input.ct === "string") next.coverTitle = input.ct.slice(0, 48);
+    if (typeof input.cs === "string") next.coverSubtitle = input.cs.slice(0, 36);
+    if (COVER_ALIGNS.has(input.ca)) next.coverAlign = input.ca;
+    if (MESSAGE_ALIGNS.has(input.ma)) next.messageAlign = input.ma;
+    if (hasOwn(MUSIC_TRACKS, input.mu)) next.music = input.mu;
     if (["now", "eve", "xmas", "custom"].includes(input.d)) next.delivery = input.d;
     if (typeof input.dd === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.dd)) {
       next.customDate = input.dd;
@@ -870,7 +1361,7 @@
 
     if (Array.isArray(input.st)) {
       next.stickers = input.st
-        .filter((sticker) => sticker && Object.hasOwn(STICKER_META, sticker.i))
+        .filter((sticker) => sticker && hasOwn(STICKER_META, sticker.i))
         .slice(0, 20)
         .map((sticker, index) => ({
           id: `shared-${index}-${Math.round(Math.random() * 1000)}`,
@@ -879,6 +1370,10 @@
           y: clamp(Number(sticker.y) || 50, 4, 96),
           size: clamp(Number(sticker.s) || 48, 24, 110),
           z: Number.isFinite(Number(sticker.z)) ? Number(sticker.z) : index + 1,
+          tone: hasOwn(STICKER_TONES, sticker.tone)
+            ? sticker.tone
+            : STICKER_META[sticker.i].tone,
+          rotation: clamp(Number(sticker.rot) || 0, -180, 180),
         }));
     }
 
@@ -965,6 +1460,7 @@
         locked: Boolean(card.locked),
         emailTo: card.emailTo,
         emailSent: Boolean(card.emailSent),
+        emailStatus: card.emailStatus || (card.emailSent ? "sent" : "failed"),
         meta: null,
       };
       els.shareLinkInput.value = card.url;
@@ -975,16 +1471,24 @@
       const deliveryCopy = card.locked
         ? `${recipient} 将在 ${formatDeliveryMoment(card.deliveryAt)} 拆开这封信。`
         : `${recipient} 现在就可以拆开这封信。`;
-      els.resultCopy.textContent = card.emailSent
-        ? `邮件已发送至 ${card.emailTo}。${deliveryCopy}`
-        : `贺卡已创建，但邮件暂时没有发出。请复制下方链接手动发送。`;
-      playChime(659, 0.04);
+      if (card.emailSent) {
+        els.deliveryResultTitle.textContent = "邮件已交给邮局。";
+        els.resultCopy.textContent =
+          `邮件已发送至 ${card.emailTo}。如果收件箱里没看到，请让收件人检查垃圾邮件。${deliveryCopy}`;
+        playChime(659, 0.04);
+      } else {
+        els.deliveryResultTitle.textContent = "贺卡已保存，邮件暂未送达。";
+        els.resultCopy.textContent =
+          "邮件服务器没有确认接收。请先复制下方链接直接发送，管理员可在后台查看原因并重发。";
+      }
       safeCreateIcons();
     } catch (error) {
       showToast(
         error.status === 413
           ? "这张贺卡的内容太长了，请精简后再试"
-          : "暂时无法封存贺卡，请稍后再试"
+          : error instanceof TypeError
+            ? "网络连接中断，请刷新页面后重试"
+            : "暂时无法封存贺卡，请稍后再试"
       );
     } finally {
       setGenerateShareBusy(false);
@@ -1030,6 +1534,10 @@
   }
 
   function stateFromRemoteMeta(meta) {
+    const presentation =
+      meta && meta.presentation && typeof meta.presentation === "object"
+        ? meta.presentation
+        : {};
     return validateState({
       v: 1,
       t: meta.template,
@@ -1037,6 +1545,16 @@
       s: meta.sender,
       d: meta.delivery,
       dd: meta.customDate,
+      f: presentation.font,
+      p: presentation.paper,
+      i: presentation.ink,
+      tx: presentation.texture,
+      ck: presentation.coverKicker,
+      ct: presentation.coverTitle,
+      cs: presentation.coverSubtitle,
+      ca: presentation.coverAlign,
+      ma: presentation.messageAlign,
+      mu: presentation.music,
     });
   }
 
@@ -1113,6 +1631,7 @@
     const animate = Boolean(options.animate);
     const preview = Boolean(options.preview);
 
+    stopBackgroundMusic();
     els.shareSender.textContent = state.signature.trim() || "一个想念你的人";
     els.shareRecipient.textContent = state.recipient.trim() || "你";
     els.envelopeRecipient.textContent = state.recipient.trim() || "你";
@@ -1125,6 +1644,7 @@
     els.sealedShare.hidden = false;
     els.revealedShare.hidden = true;
     els.shareView.classList.remove("is-opening");
+    updateRecipientMusicButton();
     startRemoteLockClock();
 
     if (views.opening.hidden && views.studio.hidden) {
@@ -1155,6 +1675,7 @@
       return;
     }
 
+    if (recipientMusicEnabled) startBackgroundMusic(state.music);
     shareRevealPending = true;
     renderShareAvailability();
     try {
@@ -1181,6 +1702,7 @@
       playChime(659, 0.028);
     } catch (error) {
       els.shareView.classList.remove("is-opening");
+      if (els.revealedShare.hidden) stopBackgroundMusic();
       if (error.code === "CARD_LOCKED") {
         remoteCard.deliveryAt = error.deliveryAt || remoteCard.deliveryAt;
         remoteCard.locked = true;
@@ -1199,6 +1721,7 @@
 
   function returnToStudioFromShare() {
     clearHashSafely();
+    stopBackgroundMusic();
     stopRemoteLockClock();
     remoteCard = null;
     const replyName = state.signature
@@ -1317,6 +1840,18 @@
     els.recipientInput.addEventListener("input", () => syncTextFromPanel("recipient"));
     els.messageInput.addEventListener("input", () => syncTextFromPanel("message"));
     els.signatureInput.addEventListener("input", () => syncTextFromPanel("signature"));
+    els.coverKickerInput.addEventListener("input", () => {
+      state.coverKicker = els.coverKickerInput.value;
+      renderCard();
+    });
+    els.coverTitleInput.addEventListener("input", () => {
+      state.coverTitle = els.coverTitleInput.value;
+      renderCard();
+    });
+    els.coverSubtitleInput.addEventListener("input", () => {
+      state.coverSubtitle = els.coverSubtitleInput.value;
+      renderCard();
+    });
 
     [els.recipientDisplay, els.messageDisplay, els.signatureDisplay].forEach((element) => {
       element.addEventListener("input", () => syncTextFromCard(element.dataset.field, element));
@@ -1346,6 +1881,24 @@
       });
     });
 
+    document.querySelectorAll("[data-align]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (!COVER_ALIGNS.has(button.dataset.align)) return;
+        state.coverAlign = button.dataset.align;
+        renderCard();
+        renderSelections();
+      });
+    });
+
+    document.querySelectorAll("[data-message-align]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (!MESSAGE_ALIGNS.has(button.dataset.messageAlign)) return;
+        state.messageAlign = button.dataset.messageAlign;
+        renderCard();
+        renderSelections();
+      });
+    });
+
     document.querySelectorAll("[data-paper]").forEach((button) => {
       button.addEventListener("click", () => {
         state.paper = button.dataset.paper;
@@ -1363,6 +1916,25 @@
       });
     });
 
+    document.querySelectorAll("[data-texture]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (!TEXTURES.has(button.dataset.texture)) return;
+        state.texture = button.dataset.texture;
+        renderCard();
+        renderSelections();
+      });
+    });
+
+    document.querySelectorAll("[data-music]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (!hasOwn(MUSIC_TRACKS, button.dataset.music)) return;
+        state.music = button.dataset.music;
+        renderCard();
+        renderSelections();
+        if (soundEnabled) startBackgroundMusic(state.music);
+      });
+    });
+
     els.stickerPalette.addEventListener("click", (event) => {
       const button = event.target.closest("[data-sticker]");
       if (button) addSticker(button.dataset.sticker);
@@ -1376,6 +1948,15 @@
 
     els.stickerSize.addEventListener("input", () => {
       updateSelectedSticker({ size: Number(els.stickerSize.value) });
+    });
+    els.stickerRotation.addEventListener("input", () => {
+      updateSelectedSticker({ rotation: Number(els.stickerRotation.value) });
+    });
+    els.stickerToneOptions.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-sticker-tone]");
+      if (!button || !hasOwn(STICKER_TONES, button.dataset.stickerTone)) return;
+      updateSelectedSticker({ tone: button.dataset.stickerTone });
+      renderStickerControls();
     });
     els.layerBack.addEventListener("click", () => moveStickerLayer("back"));
     els.layerFront.addEventListener("click", () => moveStickerLayer("front"));
@@ -1431,6 +2012,15 @@
     });
 
     els.shareEnvelopeButton.addEventListener("click", revealSharedCard);
+    els.recipientMusicToggle.addEventListener("click", () => {
+      recipientMusicEnabled = !recipientMusicEnabled;
+      updateRecipientMusicButton();
+      if (recipientMusicEnabled) {
+        startBackgroundMusic(state.music);
+      } else {
+        stopBackgroundMusic();
+      }
+    });
     document.querySelector("#writeBackButton").addEventListener("click", returnToStudioFromShare);
     document.querySelector("#copyShareAgainButton").addEventListener("click", async () => {
       const copied = await copyText(buildShareUrl());
@@ -1454,8 +2044,10 @@
   }
 
   async function init() {
+    API_BASE_URL = await resolveApiBaseUrl();
     createSnow();
     renderTemplateGrid();
+    renderStickerGrid();
     bindEvents();
     renderAll();
     setStudioMode("cover");
@@ -1464,9 +2056,24 @@
     await parseInitialRoute();
   }
 
+  window.addEventListener("error", showRuntimeError);
+  window.addEventListener("unhandledrejection", showRuntimeError);
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init, { once: true });
+    document.addEventListener(
+      "DOMContentLoaded",
+      () => {
+        init().catch((error) => {
+          console.error(error);
+          showRuntimeError();
+        });
+      },
+      { once: true }
+    );
   } else {
-    init();
+    init().catch((error) => {
+      console.error(error);
+      showRuntimeError();
+    });
   }
 })();
