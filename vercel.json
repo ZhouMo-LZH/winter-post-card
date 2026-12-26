@@ -4,7 +4,7 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/c/:id",
+      "source": "/c/:path*",
       "destination": "/index.html"
     }
   ],
