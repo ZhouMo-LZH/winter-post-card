@@ -920,13 +920,22 @@ async function listAdminCards(limit = 200) {
         d.last_attempt_at, d.sent_at, d.created_at AS delivery_created_at,
         d.updated_at AS delivery_updated_at
       FROM cards c
-      LEFT JOIN card_deliveries d ON d.id = (
-        SELECT d2.id
-        FROM card_deliveries d2
-        WHERE d2.card_id = c.id
-        ORDER BY d2.updated_at DESC, d2.id DESC
-        LIMIT 1
-      )
+      LEFT JOIN (
+        SELECT
+          card_id, email, status, error, attempt_count, last_attempt_at,
+          sent_at, created_at, updated_at
+        FROM (
+          SELECT
+            card_id, email, status, error, attempt_count, last_attempt_at,
+            sent_at, created_at, updated_at,
+            ROW_NUMBER() OVER (
+              PARTITION BY card_id
+              ORDER BY updated_at DESC, id DESC
+            ) AS delivery_rank
+          FROM card_deliveries
+        ) ranked_deliveries
+        WHERE delivery_rank = 1
+      ) d ON d.card_id = c.id
       ORDER BY c.created_at DESC
       LIMIT ?
     `,
