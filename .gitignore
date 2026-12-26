@@ -1,0 +1,9 @@
+data/
+.env
+node_modules/
+.analysis/
+.trae/
+.vercel/
+.tools/node_modules/
+.tools/*.log
+video-page.png

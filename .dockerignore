@@ -1,0 +1,12 @@
+.analysis
+.env
+.git
+.gitignore
+.tools
+.trae
+data
+node_modules
+test
+video-page.png
+*.log
+README.md

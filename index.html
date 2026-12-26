@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="冬笺是一张可以亲手书写、拖放装饰并封进信封的冬日电子贺卡。"
+    />
+    <meta name="winter-post-api-base" content="" />
+    <meta name="theme-color" content="#f6f1e8" />
+    <title>冬笺 · Winter Post</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <div id="snowfield" class="snowfield" aria-hidden="true"></div>
+
+    <div id="app">
+      <section id="openingView" class="scene opening-scene" aria-labelledby="openingTitle">
+        <header class="opening-header">
+          <a class="brand" href="#" aria-label="冬笺首页">
+            <span class="brand-mark">冬</span>
+            <span class="brand-word">
+              <strong>冬笺</strong>
+              <small>WINTER POST</small>
+            </span>
+          </a>
+          <div class="opening-edition">
+            <span>SEASONAL LETTER</span>
+            <span class="edition-line"></span>
+            <span>NO. 12</span>
+          </div>
+        </header>
+
+        <main class="opening-main">
+          <div class="opening-copy">
+            <h1 id="openingTitle">拆开火漆，做一张会打开的冬日贺卡</h1>
+            <p>点开信封，从一张喜欢的封面开始。</p>
+          </div>
+
+          <div class="envelope-composition">
+            <p class="envelope-date" aria-hidden="true">12 · 25</p>
+            <button
+              class="envelope-button start-trigger"
+              type="button"
+              aria-label="拆开火漆，开始制作冬日贺卡"
+            >
+              <span class="opening-envelope">
+                <img
+                  class="envelope-reference"
+                  src="/assets/envelope-reference.jpg"
+                  alt=""
+                  aria-hidden="true"
+                />
+                <span class="envelope-shadow" aria-hidden="true"></span>
+                <span class="envelope-back" aria-hidden="true"></span>
+                <span class="letter-peek" aria-hidden="true">
+                  <span class="letter-peek-line"></span>
+                  <span class="letter-peek-title">A WINTER WISH</span>
+                  <span class="letter-peek-sprig"></span>
+                </span>
+                <span class="envelope-front" aria-hidden="true">
+                  <span class="envelope-address">
+                    <small>FOR</small>
+                    <strong>想念的人</strong>
+                    <span>在冬天抵达</span>
+                  </span>
+                  <span class="envelope-stamp" aria-hidden="true">冬</span>
+                </span>
+                <span class="envelope-flap" aria-hidden="true"></span>
+                <span class="wax-seal" aria-hidden="true">
+                  <span class="wax-star">✦</span>
+                </span>
+              </span>
+            </button>
+            <p class="envelope-caption">
+              <span class="caption-rule"></span>
+              点开火漆，拆开这封信
+              <span class="caption-rule"></span>
+            </p>
+            <div class="opening-notes" aria-hidden="true">
+              <span>WRITE</span>
+              <span>SEAL</span>
+              <span>SEND</span>
+            </div>
+          </div>
+        </main>
+
+        <footer class="opening-footer">
+          <span>A DIGITAL GREETING CARD</span>
+          <span>一点心意，刚好抵达</span>
+        </footer>
+      </section>
+
+      <section id="studioView" class="scene studio-scene" hidden aria-label="贺卡制作台">
+        <header class="studio-header">
+          <div class="studio-brand">
+            <span class="brand-mark small">冬</span>
+            <span class="brand-word compact">
+              <strong>冬笺</strong>
+              <small>WINTER POST</small>
+            </span>
+          </div>
+
+          <nav class="step-nav" aria-label="制作步骤">
+            <button class="step is-current" type="button" data-step="write">
+              <span>01</span>
+              <strong>写卡片</strong>
+            </button>
+            <span class="step-line"></span>
+            <button class="step" type="button" data-step="seal">
+              <span>02</span>
+              <strong>装信封</strong>
+            </button>
+            <span class="step-line"></span>
+            <button class="step" type="button" data-step="send">
+              <span>03</span>
+              <strong>寄出</strong>
+            </button>
+          </nav>
+
+          <div class="studio-actions">
+            <button
+              id="soundToggle"
+              class="icon-button"
+              type="button"
+              aria-label="开启声音"
+              title="开启声音"
+            >
+              <i data-lucide="volume-x" aria-hidden="true"></i>
+            </button>
+            <button
+              id="flipToggle"
+              class="icon-button flip-button"
+              type="button"
+              aria-label="合上或展开卡片"
+              title="合上或展开卡片"
+            >
+              <i data-lucide="book-open" aria-hidden="true"></i>
+              <span>写内页</span>
+            </button>
+            <button id="sealButton" class="primary-button compact-button" type="button">
+              <i data-lucide="mail" aria-hidden="true"></i>
+              <span>装进信封</span>
+            </button>
+          </div>
+        </header>
+
+        <main class="studio-main">
+          <nav class="tool-rail" aria-label="编辑工具" role="tablist">
+            <button
+              class="tool-button is-active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-panel="templates"
+            >
+              <i data-lucide="layout-template" aria-hidden="true"></i>
+              <span>封面</span>
+            </button>
+            <button
+              class="tool-button"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-panel="text"
+            >
+              <i data-lucide="pen-line" aria-hidden="true"></i>
+              <span>题字</span>
+            </button>
+            <button
+              class="tool-button"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-panel="stickers"
+            >
+              <i data-lucide="sparkles" aria-hidden="true"></i>
+              <span>贴纸</span>
+            </button>
+            <button
+              class="tool-button"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-panel="paper"
+            >
+              <i data-lucide="palette" aria-hidden="true"></i>
+              <span>纸色</span>
+            </button>
+          </nav>
+
+          <section class="card-stage is-cover-mode" aria-label="贺卡预览">
+            <div class="stage-meta">
+              <div>
+                <span class="live-dot"></span>
+                <span>制作台 /</span>
+                <strong id="stageTemplateName">冬青金夜</strong>
+              </div>
+              <span class="stage-size">100%</span>
+            </div>
+
+            <div id="cardPerspective" class="card-perspective">
+              <div id="cardObject" class="card-object" data-template="evergreen">
+                <div class="card-shadow" aria-hidden="true"></div>
+                <div class="card-spread">
+                  <article class="card-page card-left">
+                    <div id="coverArt" class="cover-art" aria-hidden="true"></div>
+                    <div class="cover-wash" aria-hidden="true"></div>
+                    <div class="cover-frame" aria-hidden="true"></div>
+                    <div class="cover-copy">
+                      <span id="coverKicker">WINTER POST · 2026</span>
+                      <strong id="coverTitle">A WISH<br />FOR WINTER</strong>
+                      <small id="coverSubtitle">松风与星光的来信</small>
+                    </div>
+                    <span class="cover-flourish top-left" aria-hidden="true">✦</span>
+                    <span class="cover-flourish bottom-right" aria-hidden="true">✦</span>
+                  </article>
+
+                  <article class="card-page card-right">
+                    <div class="paper-corner top-left" aria-hidden="true"></div>
+                    <div class="paper-corner top-right" aria-hidden="true"></div>
+                    <div class="paper-corner bottom-left" aria-hidden="true"></div>
+                    <div class="paper-corner bottom-right" aria-hidden="true"></div>
+                    <div id="cardStickers" class="card-stickers" aria-label="贺卡贴纸层"></div>
+                    <div class="message-content">
+                      <p class="message-to">
+                        <span>致</span>
+                        <strong
+                          id="recipientDisplay"
+                          class="editable-display"
+                          contenteditable="true"
+                          spellcheck="false"
+                          data-field="recipient"
+                        >小满</strong
+                        >：
+                      </p>
+                      <p
+                        id="messageDisplay"
+                        class="message-body editable-display"
+                        contenteditable="true"
+                        spellcheck="false"
+                        data-field="message"
+                      ></p>
+                      <p
+                        id="signatureDisplay"
+                        class="message-signature editable-display"
+                        contenteditable="true"
+                        spellcheck="false"
+                        data-field="signature"
+                      ></p>
+                    </div>
+                    <div class="message-footer" aria-hidden="true">
+                      <span></span>
+                      <small>WITH LOVE</small>
+                      <span></span>
+                    </div>
+                  </article>
+                </div>
+
+                <div class="closed-card" aria-hidden="true">
+                  <div id="closedCoverArt" class="closed-cover-art"></div>
+                  <div class="cover-wash"></div>
+                  <div class="cover-frame"></div>
+                  <div class="cover-copy">
+                    <span>WINTER POST · 2026</span>
+                    <strong>A LITTLE<br />WINTER WISH</strong>
+                    <small>FOR THE ONE I MISS</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="templateGrid" class="template-grid cover-deck" aria-label="选择封面"></div>
+
+            <div class="stage-caption">
+              <span><i data-lucide="book-open" aria-hidden="true"></i> <b id="stageViewLabel">封面</b></span>
+              <span id="stagePageCount">1 / 4</span>
+              <span><i data-lucide="scan" aria-hidden="true"></i> 100%</span>
+            </div>
+          </section>
+
+          <aside class="inspector" aria-label="编辑选项">
+            <div class="inspector-head">
+              <div>
+                <span id="panelEyebrow">01 · COVER</span>
+                <h2 id="panelTitle">选择封面</h2>
+              </div>
+              <button
+                id="inspectorToggle"
+                class="icon-button inspector-toggle"
+                type="button"
+                aria-label="收起编辑面板"
+                title="收起编辑面板"
+              >
+                <i data-lucide="chevron-down" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="inspector-body">
+              <section class="panel is-active" data-panel-content="templates">
+                <p class="panel-intro">从下方展开的封面里选一张，再点卡片或“写内页”开始书写。</p>
+                <div class="cover-panel-note">
+                  <i data-lucide="gallery-horizontal-end" aria-hidden="true"></i>
+                  <span>封面会保留纸张的纹理和烫金光泽。</span>
+                </div>
+              </section>
+
+              <section class="panel" data-panel-content="text">
+                <p class="panel-intro">把没能当面说出口的话，留在这两页纸上。</p>
+                <label class="field">
+                  <span>收件人</span>
+                  <input id="recipientInput" type="text" maxlength="18" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span>想说的话</span>
+                  <textarea id="messageInput" rows="6" maxlength="150"></textarea>
+                  <small class="field-count"><span id="messageCount">0</span> / 150</small>
+                </label>
+                <label class="field">
+                  <span>署名</span>
+                  <input id="signatureInput" type="text" maxlength="28" autocomplete="off" />
+                </label>
+                <div class="field">
+                  <span>手写气质</span>
+                  <div id="fontOptions" class="segmented font-options" role="radiogroup">
+                    <button type="button" data-font="serif" role="radio">衬线</button>
+                    <button type="button" data-font="sans" role="radio">现代</button>
+                    <button type="button" data-font="script" role="radio">手写</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel" data-panel-content="stickers">
+                <p class="panel-intro">雪落在纸上，也落在那些没有说完的想念里。</p>
+                <div id="stickerPalette" class="sticker-palette" aria-label="可用贴纸">
+                  <button type="button" data-sticker="snowflake" aria-label="雪花贴纸">
+                    <i data-lucide="snowflake" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" data-sticker="star" aria-label="星芒贴纸">
+                    <i data-lucide="star" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" data-sticker="gift" aria-label="礼物贴纸">
+                    <i data-lucide="gift" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" data-sticker="heart" aria-label="爱心贴纸">
+                    <i data-lucide="heart" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" data-sticker="tree-pine" aria-label="松树贴纸">
+                    <i data-lucide="tree-pine" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" data-sticker="bell" aria-label="铃铛贴纸">
+                    <i data-lucide="bell" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" data-sticker="sparkles" aria-label="闪光贴纸">
+                    <i data-lucide="sparkles" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" data-sticker="feather" aria-label="羽毛贴纸">
+                    <i data-lucide="feather" aria-hidden="true"></i>
+                  </button>
+                </div>
+
+                <div id="stickerControls" class="sticker-controls is-disabled">
+                  <div class="selected-note">
+                    <span>已选贴纸</span>
+                    <strong id="selectedStickerName">尚未选择</strong>
+                  </div>
+                  <label class="range-field">
+                    <span>大小</span>
+                    <input id="stickerSize" type="range" min="24" max="110" value="48" disabled />
+                  </label>
+                  <div class="layer-actions">
+                    <button id="layerBack" type="button" disabled>
+                      <i data-lucide="send-to-back" aria-hidden="true"></i>
+                      后移
+                    </button>
+                    <button id="layerFront" type="button" disabled>
+                      <i data-lucide="bring-to-front" aria-hidden="true"></i>
+                      前移
+                    </button>
+                    <button id="deleteSticker" class="danger-action" type="button" disabled>
+                      <i data-lucide="trash-2" aria-hidden="true"></i>
+                      删除
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel" data-panel-content="paper">
+                <p class="panel-intro">纸的颜色，会让同一句话拥有不同的温度。</p>
+                <div class="field">
+                  <span>纸张颜色</span>
+                  <div id="paperOptions" class="swatch-grid" role="radiogroup">
+                    <button type="button" data-paper="ivory" aria-label="象牙白纸张">
+                      <span style="--swatch: #f1e8d6"></span>
+                      象牙
+                    </button>
+                    <button type="button" data-paper="snow" aria-label="雪白纸张">
+                      <span style="--swatch: #e9e8df"></span>
+                      雪白
+                    </button>
+                    <button type="button" data-paper="sage" aria-label="鼠尾草绿纸张">
+                      <span style="--swatch: #dce1d2"></span>
+                      苔绿
+                    </button>
+                    <button type="button" data-paper="blush" aria-label="浅绯色纸张">
+                      <span style="--swatch: #ead7cf"></span>
+                      浅绯
+                    </button>
+                  </div>
+                </div>
+                <div class="field">
+                  <span>墨水颜色</span>
+                  <div id="inkOptions" class="ink-options" role="radiogroup">
+                    <button type="button" data-ink="forest" aria-label="森林绿墨水">
+                      <span style="--ink: #253c31"></span>
+                    </button>
+                    <button type="button" data-ink="ink" aria-label="墨黑墨水">
+                      <span style="--ink: #1c1c19"></span>
+                    </button>
+                    <button type="button" data-ink="wine" aria-label="酒红墨水">
+                      <span style="--ink: #6e292b"></span>
+                    </button>
+                    <button type="button" data-ink="sepia" aria-label="棕褐墨水">
+                      <span style="--ink: #654d36"></span>
+                    </button>
+                  </div>
+                </div>
+                <div class="paper-note">
+                  <i data-lucide="sparkles" aria-hidden="true"></i>
+                  <p>纸面会保留细微的纤维纹理，每一张都略有不同。</p>
+                </div>
+              </section>
+            </div>
+          </aside>
+        </main>
+      </section>
+
+      <section id="shareView" class="scene share-scene" hidden aria-label="收件人看到的贺卡">
+        <header class="share-header">
+          <div class="brand">
+            <span class="brand-mark small">冬</span>
+            <span class="brand-word compact">
+              <strong>冬笺</strong>
+              <small>WINTER POST</small>
+            </span>
+          </div>
+          <span class="share-occasion">A LETTER ARRIVED · 12/25</span>
+        </header>
+
+        <main class="share-main">
+          <div id="sealedShare" class="share-sealed">
+            <div class="share-intro">
+              <p class="eyebrow"><span></span> SEALED WITH A WISH</p>
+              <h1>有一封冬天，<br />正在等你拆开。</h1>
+              <p>
+                来自 <strong id="shareSender">念你的 阿雪</strong><br />
+                给 <strong id="shareRecipient">小满</strong>
+              </p>
+            </div>
+
+            <button
+              id="shareEnvelopeButton"
+              class="share-envelope-button"
+              type="button"
+              aria-label="拆开收件人贺卡"
+            >
+              <span class="opening-envelope shared-envelope">
+                <img
+                  class="envelope-reference"
+                  src="/assets/envelope-reference.jpg"
+                  alt=""
+                  aria-hidden="true"
+                />
+                <span class="envelope-shadow" aria-hidden="true"></span>
+                <span class="envelope-back" aria-hidden="true"></span>
+                <span class="letter-peek" aria-hidden="true">
+                  <span class="letter-peek-line"></span>
+                  <span class="letter-peek-title">FOR YOU</span>
+                </span>
+                <span class="envelope-front" aria-hidden="true">
+                  <span class="envelope-address">
+                    <small>TO</small>
+                    <strong id="envelopeRecipient">小满</strong>
+                    <span>愿这个冬天，温暖有回音</span>
+                  </span>
+                  <span class="envelope-stamp" aria-hidden="true">冬</span>
+                </span>
+                <span class="envelope-flap" aria-hidden="true"></span>
+                <span class="wax-seal" aria-hidden="true">
+                  <span class="wax-star">✦</span>
+                </span>
+              </span>
+            </button>
+
+            <p class="share-hint">
+              <span class="caption-rule"></span>
+              火漆之下，藏着一句想念
+              <span class="caption-rule"></span>
+            </p>
+            <p id="shareLockStatus" class="share-lock-status" hidden role="status">
+              <i data-lucide="lock-keyhole" aria-hidden="true"></i>
+              <span id="shareLockStatusText">正在确认这封信的抵达时间</span>
+            </p>
+          </div>
+
+          <div id="revealedShare" class="share-revealed" hidden>
+            <p class="eyebrow centered"><span></span> OPENED WITH LOVE <span></span></p>
+            <h1>愿这个冬天，<br /><em>所有想念都有回音。</em></h1>
+            <div id="sharedCardHost" class="shared-card-host"></div>
+            <div class="share-reveal-actions">
+              <button id="writeBackButton" class="secondary-button" type="button">
+                <i data-lucide="pen-line" aria-hidden="true"></i>
+                写一张回信
+              </button>
+              <button id="copyShareAgainButton" class="primary-button" type="button">
+                <i data-lucide="link" aria-hidden="true"></i>
+                复制这张贺卡
+              </button>
+            </div>
+            <p id="deliveryNote" class="delivery-note">这封信被封存在圣诞夜。</p>
+          </div>
+        </main>
+
+        <footer class="share-footer">
+          <span>冬笺 · WINTER POST</span>
+          <span>纸短情长，见字如面</span>
+        </footer>
+      </section>
+    </div>
+
+    <div id="packingOverlay" class="packing-overlay" hidden aria-hidden="true">
+      <div class="packing-still">
+        <div class="packing-envelope">
+          <div class="packing-meter">
+            <span></span>
+          </div>
+          <div class="packing-mini-card">
+            <div id="packingCardArt" class="packing-card-art" aria-hidden="true"></div>
+            <span>冬笺</span>
+          </div>
+          <div class="packing-back"></div>
+          <div class="packing-front"></div>
+          <div class="packing-seal">✦</div>
+        </div>
+        <p>正在把这一页，封进冬天</p>
+        <small>FOLDING THE LETTER</small>
+      </div>
+    </div>
+
+    <div
+      id="deliveryModal"
+      class="modal-layer"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deliveryTitle"
+    >
+      <button class="modal-backdrop" type="button" data-close-delivery aria-label="关闭"></button>
+      <section class="delivery-dialog">
+        <button
+          class="modal-close icon-button"
+          type="button"
+          data-close-delivery
+          aria-label="关闭寄送设置"
+          title="关闭"
+        >
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+
+        <div class="delivery-heading">
+          <span class="dialog-kicker">SEAL &amp; SEND</span>
+          <h2 id="deliveryTitle">让祝福，在刚刚好的时刻抵达</h2>
+          <p>信封已经封好。现在选择它被打开的那一天。</p>
+        </div>
+
+        <div id="deliveryForm">
+          <fieldset class="schedule-options">
+            <legend class="sr-only">选择寄送时间</legend>
+            <label class="schedule-card">
+              <input type="radio" name="delivery" value="now" />
+              <span class="schedule-icon"><i data-lucide="send" aria-hidden="true"></i></span>
+              <span>
+                <strong>此刻抵达</strong>
+                <small>生成链接后立即打开</small>
+              </span>
+              <span class="radio-mark"></span>
+            </label>
+            <label class="schedule-card">
+              <input type="radio" name="delivery" value="eve" />
+              <span class="schedule-icon"><i data-lucide="moon-star" aria-hidden="true"></i></span>
+              <span>
+                <strong>平安夜</strong>
+                <small id="christmasEveLabel">12 月 24 日</small>
+              </span>
+              <span class="radio-mark"></span>
+            </label>
+            <label class="schedule-card">
+              <input type="radio" name="delivery" value="xmas" checked />
+              <span class="schedule-icon"><i data-lucide="gift" aria-hidden="true"></i></span>
+              <span>
+                <strong>圣诞清晨</strong>
+                <small id="christmasDayLabel">12 月 25 日</small>
+              </span>
+              <span class="radio-mark"></span>
+            </label>
+            <label class="schedule-card custom-date-card">
+              <input type="radio" name="delivery" value="custom" />
+              <span class="schedule-icon"><i data-lucide="calendar-heart" aria-hidden="true"></i></span>
+              <span>
+                <strong>选一个日子</strong>
+                <small>给等待一个具体日期</small>
+              </span>
+              <span class="radio-mark"></span>
+            </label>
+          </fieldset>
+
+          <label id="customDateField" class="custom-date-field" hidden>
+            <span>打开日期</span>
+            <input id="customDateInput" type="date" />
+          </label>
+
+          <label class="delivery-email-field">
+            <span>收件 QQ 邮箱</span>
+            <input
+              id="recipientEmailInput"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              maxlength="254"
+              placeholder="name@qq.com"
+              required
+            />
+          </label>
+
+          <div class="delivery-summary">
+            <div>
+              <span>收件人</span>
+              <strong id="deliveryRecipient">小满</strong>
+            </div>
+            <div>
+              <span>信封</span>
+              <strong>奶油色 · 火漆封缄</strong>
+            </div>
+            <div>
+              <span>抵达</span>
+              <strong id="deliveryDateSummary">12 月 25 日</strong>
+            </div>
+          </div>
+
+          <button id="generateShareButton" class="primary-button full-button" type="button">
+            <i data-lucide="stamp" aria-hidden="true"></i>
+            封好，并发送到 QQ 邮箱
+          </button>
+        </div>
+
+        <div id="deliveryResult" class="delivery-result" hidden>
+          <div class="result-seal" aria-hidden="true">
+            <i data-lucide="check" aria-hidden="true"></i>
+          </div>
+          <span class="dialog-kicker">SEALED &amp; SENT</span>
+          <h3>这封信，已经寄出去了。</h3>
+          <p id="resultCopy">邮件发送后，也可以复制备用链接。</p>
+          <label class="share-link-field">
+            <span class="sr-only">贺卡分享链接</span>
+            <input id="shareLinkInput" type="text" readonly />
+            <button id="copyLinkButton" type="button" aria-label="复制链接" title="复制链接">
+              <i data-lucide="copy" aria-hidden="true"></i>
+            </button>
+          </label>
+          <div class="result-actions">
+            <button id="backToEditButton" class="secondary-button" type="button">继续修改</button>
+            <button id="openSharePreviewButton" class="primary-button" type="button">
+              <i data-lucide="eye" aria-hidden="true"></i>
+              预览收件画面
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="/assets/lucide.min.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
