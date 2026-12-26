@@ -870,14 +870,16 @@ async function handleRequest(request, response) {
 }
 
 function createServer() {
-  return http.createServer((request, response) => {
-    handleRequest(request, response).catch((error) => {
-      if (response.headersSent) {
-        response.destroy();
-        return;
-      }
-      sendError(response, error);
-    });
+  return http.createServer(handleNodeRequest);
+}
+
+function handleNodeRequest(request, response) {
+  return handleRequest(request, response).catch((error) => {
+    if (response.headersSent) {
+      response.destroy();
+      return;
+    }
+    sendError(response, error);
   });
 }
 
@@ -910,6 +912,7 @@ if (require.main === module) {
 
 module.exports = {
   createServer,
+  handleNodeRequest,
   normalizeEmail,
   normalizeShareState,
   resolveDeliveryAt,
