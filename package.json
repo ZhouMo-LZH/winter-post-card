@@ -5,7 +5,7 @@
   "description": "A persistent winter greeting-card website with scheduled opening.",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test test/server.test.js"
   },
   "engines": {
     "node": ">=20"
