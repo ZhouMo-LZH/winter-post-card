@@ -221,3 +221,26 @@ test("invalid card payloads are rejected", async (t) => {
   const invalidEmail = await createCard(server.baseUrl, baseState(), "not-an-email");
   assert.equal(invalidEmail.response.status, 400);
 });
+
+test("the production frontend origin is allowed on API responses", async (t) => {
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "winter-post-"));
+  const server = await startServer(dataDir);
+  t.after(async () => {
+    await server.stop();
+    await fs.rm(dataDir, { recursive: true, force: true });
+  });
+
+  const origin = "https://zmyyds.cc.cd";
+  const health = await fetch(`${server.baseUrl}/api/health`, {
+    headers: { Origin: origin },
+  });
+  assert.equal(health.status, 200);
+  assert.equal(health.headers.get("access-control-allow-origin"), origin);
+  assert.match(health.headers.get("vary") || "", /Origin/);
+
+  const missing = await fetch(`${server.baseUrl}/api/cards/abcdefgh`, {
+    headers: { Origin: origin },
+  });
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get("access-control-allow-origin"), origin);
+});
