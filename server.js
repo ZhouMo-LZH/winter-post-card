@@ -626,6 +626,8 @@ function safeDeliveryError(error) {
 async function recordDeliveryAttempt(cardId, email, status, error = "", increment = false) {
   const now = new Date();
   const normalizedError = error ? safeDeliveryError(error) : "";
+  const updateLastAttempt = increment || status === "sending";
+  const updateSentAt = status === "sent";
   if (!isDatabaseConfigured()) {
     return mutateStore((store) => {
       const card = store.cards[cardId];
@@ -660,11 +662,11 @@ async function recordDeliveryAttempt(cardId, email, status, error = "", incremen
         error = VALUES(error),
         attempt_count = attempt_count + ?,
         last_attempt_at = CASE
-          WHEN ? = 1 OR VALUES(status) = 'sending' THEN VALUES(last_attempt_at)
+          WHEN ? = 1 THEN VALUES(last_attempt_at)
           ELSE last_attempt_at
         END,
         sent_at = CASE
-          WHEN VALUES(status) = 'sent' THEN VALUES(sent_at)
+          WHEN ? = 1 THEN VALUES(sent_at)
           ELSE sent_at
         END,
         updated_at = VALUES(updated_at)
@@ -680,7 +682,8 @@ async function recordDeliveryAttempt(cardId, email, status, error = "", incremen
       now,
       now,
       increment ? 1 : 0,
-      increment ? 1 : 0,
+      updateLastAttempt ? 1 : 0,
+      updateSentAt ? 1 : 0,
     ]
   );
   return getDeliveryRecord(cardId);
